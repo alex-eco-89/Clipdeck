@@ -1,0 +1,6 @@
+{
+  "name": "ClipDeck",
+  "description": "Lossless on-device podcast and long video clipper. Split recordings into 3 to 5 minute segments without losing quality or frame rate.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
