@@ -10,6 +10,8 @@ export type ThemeMode = 'dark' | 'light';
 
 export type ThemePalette = 'studio' | 'ios' | 'oneui' | 'coloros' | 'amber' | 'rose';
 
+export type SaveDestination = 'gallery' | 'downloads' | 'music' | 'choose' | 'share';
+
 export type SplitMode = 'fixed' | 'smart';
 
 export interface MediaMetadata {
@@ -89,6 +91,8 @@ export interface ExportSettings {
   theme: ThemeMode;
   /** OS-inspired accent & ambient color palette */
   palette: ThemePalette;
+  /** Where exported clips should be saved (Gallery, Downloads, Music, Custom Folder, or Share) */
+  saveDestination: SaveDestination;
 }
 
 export interface ProjectDraft {

@@ -6,6 +6,7 @@ import {
   Download,
   FileJson,
   FileSpreadsheet,
+  FolderOpen,
   GitMerge,
   ListOrdered,
   Loader2,
@@ -17,8 +18,9 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { ClipSegment, ExportSettings, MediaMetadata } from '../types';
+import type { ClipSegment, ExportSettings, MediaMetadata, SaveDestination } from '../types';
 import { estimateSegmentBytes } from '../utils/segments';
+import { SAVE_DESTINATIONS } from '../utils/saveDestinations';
 import {
   formatDurationCompact,
   formatFileSize,
@@ -35,6 +37,7 @@ interface SegmentListProps {
   isBatchExporting: boolean;
   batchLabel: string | null;
   shareableSegmentId: string | null;
+  pickedFolderName: string | null;
   onSelectSegment: (seg: ClipSegment) => void;
   onPreviewSegment: (seg: ClipSegment) => void;
   onToggleSelect: (id: string) => void;
@@ -54,16 +57,20 @@ interface SegmentListProps {
   onDownloadCsv: () => void;
   onExportPlan: () => void;
   onImportPlan: (file: File) => void;
+  onChangeSaveDestination: (dest: SaveDestination) => void;
+  onPickFolder: () => void;
 }
 
 export const SegmentList: React.FC<SegmentListProps> = ({
   segments,
   metadata,
+  settings,
   activeSegmentId,
   currentTime,
   isBatchExporting,
   batchLabel,
   shareableSegmentId,
+  pickedFolderName,
   onSelectSegment,
   onPreviewSegment,
   onToggleSelect,
@@ -83,6 +90,8 @@ export const SegmentList: React.FC<SegmentListProps> = ({
   onDownloadCsv,
   onExportPlan,
   onImportPlan,
+  onChangeSaveDestination,
+  onPickFolder,
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [startDraft, setStartDraft] = useState('');
@@ -264,6 +273,46 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                 <span>Unsaved</span>
               </button>
             )}
+          </div>
+        )}
+
+        {/* Save destination selector */}
+        {segments.length > 0 && (
+          <div className="pt-2 border-t border-black/[0.05] dark:border-white/[0.06] space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-medium text-slate-500 dark:text-[#98A1B0]">Save to</span>
+              {settings.saveDestination === 'choose' && (
+                <button
+                  type="button"
+                  onClick={onPickFolder}
+                  className="inline-flex items-center gap-1 font-semibold text-accent hover:underline cursor-pointer truncate max-w-[200px]"
+                >
+                  <FolderOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{pickedFolderName ?? 'Pick folder…'}</span>
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              {SAVE_DESTINATIONS.map((dest) => {
+                const active = settings.saveDestination === dest.id;
+                return (
+                  <button
+                    key={dest.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChangeSaveDestination(dest.id)}
+                    title={dest.description}
+                    className={`press-smooth h-7 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'glass-ink-pill'
+                        : 'glass-pill-btn text-slate-700 dark:text-[#CBD2DC]'
+                    }`}
+                  >
+                    {dest.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

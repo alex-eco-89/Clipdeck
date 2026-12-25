@@ -38,6 +38,37 @@ jobs:
           npm install -D @capacitor/cli --legacy-peer-deps
           printf '{"appId":"com.alex.clipdeck","appName":"ClipDeck","webDir":"dist"}\n' > capacitor.config.json
           npx cap add android
+
+          # Install native ClipDeckMedia plugin (MediaStore Gallery, Downloads, Music, SAF Folder Picker & Share)
+          mkdir -p android/app/src/main/java/com/alex/clipdeck
+          cp android-native/ClipDeckMediaPlugin.java android/app/src/main/java/com/alex/clipdeck/ClipDeckMediaPlugin.java
+
+          cat << 'EOF' > android/app/src/main/java/com/alex/clipdeck/MainActivity.java
+          package com.alex.clipdeck;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(ClipDeckMediaPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+
+          # Ensure FileProvider cache-path includes shared_clips for native Share Sheet
+          mkdir -p android/app/src/main/res/xml
+          cat << 'EOF' > android/app/src/main/res/xml/file_paths.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <external-path name="my_images" path="." />
+              <cache-path name="my_cache_images" path="." />
+              <cache-path name="shared_clips" path="shared_clips/" />
+          </paths>
+          EOF
+
           npx cap sync android
 
       - name: Build Debug APK

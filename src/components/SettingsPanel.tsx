@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
   Check,
+  FolderOpen,
+  HardDrive,
   Keyboard,
   Lock,
   Moon,
@@ -10,9 +12,10 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react';
-import type { BoundaryPolicy, ExportSettings, MediaMetadata, OutputContainer } from '../types';
+import type { BoundaryPolicy, ExportSettings, MediaMetadata, OutputContainer, SaveDestination } from '../types';
 import { buildSegmentFilename } from '../utils/timecode';
 import { THEME_PALETTES } from '../utils/exportTools';
+import { SAVE_DESTINATIONS } from '../utils/saveDestinations';
 import { getDraftCount } from '../utils/storage';
 import { PWAInstallButton } from './PWAInstallButton';
 import { OwnerSignature } from './OwnerSignature';
@@ -20,7 +23,9 @@ import { OwnerSignature } from './OwnerSignature';
 interface SettingsPanelProps {
   settings: ExportSettings;
   metadata: MediaMetadata | null;
+  pickedFolderName: string | null;
   onUpdateSettings: (patch: Partial<ExportSettings>) => void;
+  onPickFolder: () => void;
   onClearLocalData: () => void;
   onOpenShortcuts: () => void;
 }
@@ -46,7 +51,9 @@ const TEMPLATE_PRESETS = [
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   settings,
   metadata,
+  pickedFolderName,
   onUpdateSettings,
+  onPickFolder,
   onClearLocalData,
   onOpenShortcuts,
 }) => {
@@ -162,6 +169,76 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             );
           })}
         </div>
+      </div>
+
+      {/* Save Location / Export Destination */}
+      <div className="glass-panel rounded-[28px] p-5 sm:p-6 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-full bg-accent-soft border border-accent-soft flex items-center justify-center text-accent shrink-0">
+              <HardDrive className="w-4.5 h-4.5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F1F3F5]">
+                Save location
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-[#98A1B0]">
+                Choose where exported clips are saved on your device.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {SAVE_DESTINATIONS.map((item) => {
+            const active = settings.saveDestination === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  onUpdateSettings({ saveDestination: item.id as SaveDestination });
+                  if (item.id === 'choose') onPickFolder();
+                }}
+                className={`press-smooth text-left p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer ${
+                  active
+                    ? 'border-accent-soft bg-accent-soft shadow-[0_6px_18px_-8px_var(--accent-glow)]'
+                    : 'border-white/60 dark:border-white/[0.1] bg-white/40 dark:bg-white/[0.04] hover:bg-white/65 dark:hover:bg-white/[0.08]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-900 dark:text-[#F1F3F5]">
+                    {item.label}
+                  </span>
+                  {active && <Check className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />}
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-[#98A1B0] leading-relaxed">
+                  {item.description}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {settings.saveDestination === 'choose' && (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.07]">
+            <p className="text-xs text-slate-600 dark:text-[#98A1B0] truncate">
+              Folder:{' '}
+              <strong className="text-slate-900 dark:text-[#F1F3F5]">
+                {pickedFolderName ?? 'Not selected yet'}
+              </strong>
+            </p>
+            <button
+              type="button"
+              onClick={onPickFolder}
+              className="glass-pill-btn inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold text-slate-800 dark:text-[#F1F3F5] cursor-pointer"
+            >
+              <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{pickedFolderName ? 'Change folder' : 'Choose folder'}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Export settings */}

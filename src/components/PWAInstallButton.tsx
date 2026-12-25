@@ -22,14 +22,22 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
 
   const buttonClasses =
     variant === 'header'
-      ? 'glass-pill-btn inline-flex items-center gap-2 h-10 px-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 text-slate-800 dark:text-[#F1F3F5] cursor-pointer'
+      ? 'glass-pill-btn inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:h-10 sm:w-auto sm:px-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 text-slate-800 dark:text-[#F1F3F5] cursor-pointer'
       : 'glass-ink-pill inline-flex items-center justify-center gap-2 min-h-[46px] w-full px-5 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap cursor-pointer';
+
+  const label = isInstallable ? 'Install app' : 'Install on phone';
 
   return (
     <>
-      <button type="button" onClick={handleClick} className={buttonClasses}>
+      <button
+        type="button"
+        onClick={handleClick}
+        aria-label={label}
+        title={label}
+        className={buttonClasses}
+      >
         <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span>{isInstallable ? 'Install app' : 'Install on phone'}</span>
+        <span className={variant === 'header' ? 'hidden sm:inline' : 'inline'}>{label}</span>
       </button>
 
       {showGuide && (

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  FolderOpen,
+  FolderSync,
   ListVideo,
   Scissors,
   Settings,
@@ -11,6 +11,7 @@ import type {
   ClipSegment,
   ExportSettings,
   MediaMetadata,
+  SaveDestination,
   SplitMode,
   WorkspaceTab,
 } from './types';
@@ -51,6 +52,11 @@ import {
   parseImportedProjectPlan,
   shareExportedFile,
 } from './utils/exportTools';
+import {
+  getActiveFolderName,
+  pickCustomSaveFolder,
+  saveExportedClip,
+} from './utils/saveDestinations';
 import { stripUnsafeChars, validateMediaFile } from './utils/security';
 import { formatFileSize, formatTimecode, stripExtension } from './utils/timecode';
 import { useWakeLock } from './hooks/useWakeLock';
@@ -101,6 +107,7 @@ export default function App() {
   const [showLargeFileNotice, setShowLargeFileNotice] = useState(true);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [shareableSegmentId, setShareableSegmentId] = useState<string | null>(null);
+  const [pickedFolderName, setPickedFolderName] = useState<string | null>(null);
 
   const mediaRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -112,6 +119,12 @@ export default function App() {
   const lastSavedClipRef = useRef<{ id: string; blob: Blob; filename: string; mimeType: string } | null>(null);
 
   const wakeLock = useWakeLock();
+
+  useEffect(() => {
+    getActiveFolderName().then((name) => {
+      if (name) setPickedFolderName(name);
+    });
+  }, []);
 
   // Sync theme mode, OS accent palette, and mobile browser status bar color
   useEffect(() => {
@@ -476,8 +489,8 @@ export default function App() {
     async (
       seg: ClipSegment,
       totalCount: number,
-      usedFilenames?: Set<string>
-    ): Promise<{ ok: boolean; byteSize: number; elapsedMs: number; filename: string } | null> => {
+      options: { usedFilenames?: Set<string>; isBatch?: boolean } = {}
+    ): Promise<{ ok: boolean; byteSize: number; elapsedMs: number; filename: string; locationLabel: string } | null> => {
       if (!sourceFile || !metadata) return null;
 
       setSegments((prev) =>
@@ -502,11 +515,25 @@ export default function App() {
             onConversionReady: (cancelFn) => {
               cancelCurrentExportRef.current = cancelFn;
             },
-            usedFilenames,
+            usedFilenames: options.usedFilenames,
           }
         );
 
-        triggerDeviceDownload(result.blob, result.filename);
+        const outcome = await saveExportedClip({
+          blob: result.blob,
+          filename: result.filename,
+          mimeType: result.mimeType,
+          destination: settings.saveDestination,
+          isBatch: options.isBatch,
+        });
+
+        if (!outcome.saved) {
+          setSegments((prev) =>
+            prev.map((s) => (s.id === seg.id ? { ...s, status: 'idle', progress: 0 } : s))
+          );
+          if (outcome.message) showToast(outcome.message);
+          return null;
+        }
 
         if (result.byteSize <= MAX_SHARE_CACHE_BYTES && canShareFile(result.blob, result.filename, result.mimeType)) {
           lastSavedClipRef.current = {
@@ -542,6 +569,7 @@ export default function App() {
           byteSize: result.byteSize,
           elapsedMs: result.elapsedMs,
           filename: result.filename,
+          locationLabel: outcome.locationLabel,
         };
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Export failed.';
@@ -573,10 +601,9 @@ export default function App() {
     async (seg: ClipSegment) => {
       if (settings.keepAwake) await wakeLock.request();
       try {
-        const res = await exportOneSegment(seg, segments.length);
+        const res = await exportOneSegment(seg, segments.length, { isBatch: false });
         if (res?.ok) {
-          const secs = (res.elapsedMs / 1000).toFixed(1);
-          showToast(`Saved ${seg.title} (${formatFileSize(res.byteSize)}) in ${secs}s.`);
+          showToast(`Saved ${seg.title} (${formatFileSize(res.byteSize)}) → ${res.locationLabel}`);
         }
       } finally {
         if (settings.keepAwake) await wakeLock.release();
@@ -600,6 +627,27 @@ export default function App() {
     [showToast]
   );
 
+  const handlePickFolder = useCallback(async () => {
+    const res = await pickCustomSaveFolder();
+    if (res.ok && res.name) {
+      setPickedFolderName(res.name);
+      updateSettings({ saveDestination: 'choose' });
+      showToast(`Saving clips to "${res.name}".`);
+    } else if (res.message) {
+      showToast(res.message);
+    }
+  }, [updateSettings, showToast]);
+
+  const handleChangeSaveDestination = useCallback(
+    async (dest: SaveDestination) => {
+      updateSettings({ saveDestination: dest });
+      if (dest === 'choose' && !pickedFolderName) {
+        await handlePickFolder();
+      }
+    },
+    [updateSettings, pickedFolderName, handlePickFolder]
+  );
+
   const handleExportBatch = useCallback(async () => {
     const queue = segments.filter((s) => s.selected);
     if (queue.length === 0 || isBatchExporting) return;
@@ -617,15 +665,20 @@ export default function App() {
     const usedFilenames = new Set<string>();
     let saved = 0;
     let totalBytes = 0;
+    let lastLocation = '';
     try {
       for (let i = 0; i < queue.length; i++) {
         if (stopBatchRef.current) break;
         const target = queue[i];
         setBatchLabel(`Exporting ${i + 1} of ${queue.length}: ${target.title}`);
-        const res = await exportOneSegment(target, segments.length, usedFilenames);
+        const res = await exportOneSegment(target, segments.length, {
+          usedFilenames,
+          isBatch: true,
+        });
         if (res?.ok) {
           saved++;
           totalBytes += res.byteSize;
+          lastLocation = res.locationLabel;
         }
 
         // Pause gently between downloads so Android Chrome doesn't throttle or drop files
@@ -640,7 +693,8 @@ export default function App() {
         );
         showToast(`Stopped batch. Saved ${saved} of ${queue.length}.`);
       } else {
-        showToast(`Saved ${saved} clip${saved === 1 ? '' : 's'} (${formatFileSize(totalBytes)}).`);
+        const destSuffix = lastLocation ? ` → ${lastLocation}` : '';
+        showToast(`Saved ${saved} clip${saved === 1 ? '' : 's'} (${formatFileSize(totalBytes)})${destSuffix}`);
       }
     } finally {
       setIsBatchExporting(false);
@@ -876,16 +930,16 @@ export default function App() {
 
       {/* Floating Liquid Glass Pill Header Hotbar */}
       <div className="sticky top-0 z-30 pt-[max(env(safe-area-inset-top,0px),10px)] px-3 sm:px-5 lg:px-8 pointer-events-none">
-        <header className="pointer-events-auto mx-auto w-full max-w-6xl h-[54px] sm:h-[58px] rounded-full glass-hotbar px-2.5 sm:px-3.5 flex items-center justify-between gap-3">
+        <header className="pointer-events-auto mx-auto w-full max-w-6xl h-[54px] sm:h-[58px] rounded-full glass-hotbar px-2 sm:px-3.5 flex items-center justify-between gap-1.5 sm:gap-3">
           {/* Zone 1: Brand Pill Wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('cut')}
-            className="press-smooth inline-flex items-center gap-2.5 pl-2.5 pr-3 h-10 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.07] font-display text-[17px] font-bold tracking-tight text-slate-900 dark:text-[#F1F3F5] whitespace-nowrap shrink-0 cursor-pointer"
+            className="press-smooth inline-flex items-center gap-2 pl-2 pr-2 sm:pl-2.5 sm:pr-3 h-9 sm:h-10 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.07] font-display text-[15px] sm:text-[17px] font-bold tracking-tight text-slate-900 dark:text-[#F1F3F5] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span
               aria-hidden="true"
-              className="accent-dot w-2.5 h-2.5 rounded-full"
+              className="accent-dot w-2.5 h-2.5 rounded-full shrink-0"
             />
             <span>ClipDeck</span>
           </button>
@@ -905,7 +959,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('cut')}
-              className={`relative z-10 min-w-[78px] sm:min-w-[88px] h-8 px-3.5 rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+              className={`relative z-10 min-w-[66px] sm:min-w-[88px] h-8 px-2.5 sm:px-3.5 rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                 activeTab !== 'settings'
                   ? 'text-slate-950 dark:text-white font-semibold'
                   : 'text-slate-600 dark:text-[#9AA3B2] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
@@ -916,7 +970,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('settings')}
-              className={`relative z-10 min-w-[78px] sm:min-w-[88px] h-8 px-3.5 rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+              className={`relative z-10 min-w-[66px] sm:min-w-[88px] h-8 px-2.5 sm:px-3.5 rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                 activeTab === 'settings'
                   ? 'text-slate-950 dark:text-white font-semibold'
                   : 'text-slate-600 dark:text-[#9AA3B2] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
@@ -926,16 +980,18 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: Primary Action Pill */}
-          <div className="flex items-center gap-2 shrink-0 pr-0.5">
+          {/* Zone 3: Secondary Change File Pill (when loaded) or Compact Install Pill */}
+          <div className="flex items-center gap-1.5 shrink-0 pr-0.5">
             {metadata ? (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="glass-ink-pill inline-flex items-center gap-2 h-10 px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                title="Replace current video or audio file"
+                aria-label="Replace current file"
+                className="glass-pill-btn inline-flex items-center gap-1.5 h-9 px-3 sm:h-10 sm:px-4 rounded-full text-xs font-semibold text-slate-800 dark:text-[#E7E9ED] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <FolderOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Open file</span>
+                <FolderSync className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Replace</span>
               </button>
             ) : (
               <PWAInstallButton variant="header" />
@@ -952,7 +1008,9 @@ export default function App() {
             <SettingsPanel
               settings={settings}
               metadata={metadata}
+              pickedFolderName={pickedFolderName}
               onUpdateSettings={updateSettings}
+              onPickFolder={handlePickFolder}
               onClearLocalData={handleClearLocalData}
               onOpenShortcuts={() => setShowShortcuts(true)}
             />
@@ -1060,6 +1118,7 @@ export default function App() {
                   isBatchExporting={isBatchExporting}
                   batchLabel={batchLabel}
                   shareableSegmentId={shareableSegmentId}
+                  pickedFolderName={pickedFolderName}
                   onSelectSegment={(seg) => setActiveSegmentId(seg.id)}
                   onPreviewSegment={handlePreviewSegment}
                   onToggleSelect={(id) =>
@@ -1091,6 +1150,8 @@ export default function App() {
                   onDownloadCsv={handleDownloadCsv}
                   onExportPlan={handleExportPlan}
                   onImportPlan={handleImportPlan}
+                  onChangeSaveDestination={handleChangeSaveDestination}
+                  onPickFolder={handlePickFolder}
                 />
               </div>
             </div>

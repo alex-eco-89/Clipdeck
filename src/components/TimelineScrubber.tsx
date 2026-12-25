@@ -87,6 +87,28 @@ export const TimelineScrubber: React.FC<TimelineScrubberProps> = ({
     [waveformPeaks]
   );
 
+  const visualSegmentSlices = useMemo(() => {
+    const sorted = [...segments].sort((a, b) => a.start - b.start || a.end - b.end);
+    return sorted.map((seg, i) => {
+      let visStart = seg.start;
+      let visEnd = seg.end;
+      const prev = sorted[i - 1];
+      const next = sorted[i + 1];
+      if (prev && prev.end > visStart) {
+        visStart = (prev.end + seg.start) / 2;
+      }
+      if (next && next.start < visEnd) {
+        visEnd = (seg.end + next.start) / 2;
+      }
+      if (visEnd <= visStart) {
+        visEnd = visStart + safeDur * 0.02;
+      }
+      const left = clamp((visStart / safeDur) * 100, 0, 99);
+      const width = clamp(((visEnd - visStart) / safeDur) * 100, 1.5, 100 - left);
+      return { seg, left, width };
+    });
+  }, [segments, safeDur]);
+
   return (
     <div className="glass-panel rounded-[28px] p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2 mb-3.5">
@@ -112,12 +134,10 @@ export const TimelineScrubber: React.FC<TimelineScrubberProps> = ({
         </span>
       </div>
 
-      {/* Segment bands pill strip */}
-      {segments.length > 0 && (
-        <div className="relative h-8 w-full mb-2" aria-label="Segment map">
-          {segments.map((seg, idx) => {
-            const left = clamp((seg.start / safeDur) * 100, 0, 100);
-            const width = clamp(((seg.end - seg.start) / safeDur) * 100, 0.8, 100 - left);
+      {/* Segment bands pill strip (non-overlapping visual slices so every clip pill stays visible) */}
+      {visualSegmentSlices.length > 0 && (
+        <div className="relative h-8 w-full mb-2 flex items-center" aria-label="Segment map">
+          {visualSegmentSlices.map(({ seg, left, width }, idx) => {
             const isActive = seg.id === activeSegmentId;
             const isSaved = seg.status === 'saved';
             return (
@@ -127,8 +147,8 @@ export const TimelineScrubber: React.FC<TimelineScrubberProps> = ({
                 onClick={() => onSelectSegment(seg)}
                 title={`${seg.title}: ${formatTimecode(seg.start)} – ${formatTimecode(seg.end)}`}
                 aria-label={`Jump to ${seg.title}, ${formatTimecode(seg.start)} to ${formatTimecode(seg.end)}`}
-                style={{ left: `${left}%`, width: `${width}%` }}
-                className={`press-smooth absolute top-0 bottom-0 rounded-full border text-[11px] font-mono-num font-semibold px-2.5 truncate text-left cursor-pointer ${
+                style={{ left: `calc(${left}% + 1px)`, width: `calc(${width}% - 2px)` }}
+                className={`press-smooth absolute top-0 bottom-0 rounded-full border text-[11px] font-mono-num font-semibold px-2 truncate text-left cursor-pointer ${
                   isActive
                     ? 'glass-accent-pill border-white/30 text-white z-10'
                     : isSaved

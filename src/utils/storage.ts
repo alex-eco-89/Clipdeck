@@ -27,6 +27,7 @@ export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
   audioOnly: false,
   theme: 'dark',
   palette: 'studio',
+  saveDestination: 'gallery',
 };
 
 export function loadExportSettings(): ExportSettings {

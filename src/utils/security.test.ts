@@ -68,13 +68,14 @@ test('validateMediaFile rejects empty and non-media files', () => {
   assert.equal(validateMediaFile(valid).ok, true);
 });
 
-test('sanitizeExportSettings enforces palette/theme allowlists and numeric bounds', () => {
+test('sanitizeExportSettings enforces palette/theme/destination allowlists and numeric bounds', () => {
   const clean = sanitizeExportSettings(
-    { palette: 'invalid', theme: 'hacker', batchDelayMs: 999999, defaultDurationSec: -10 },
+    { palette: 'invalid', theme: 'hacker', saveDestination: 'root', batchDelayMs: 999999, defaultDurationSec: -10 },
     DEFAULT_EXPORT_SETTINGS
   );
   assert.equal(clean.palette, 'studio');
   assert.equal(clean.theme, 'dark');
+  assert.equal(clean.saveDestination, 'gallery');
   assert.equal(clean.batchDelayMs, DEFAULT_EXPORT_SETTINGS.batchDelayMs);
   assert.equal(clean.defaultDurationSec, DEFAULT_EXPORT_SETTINGS.defaultDurationSec);
 });

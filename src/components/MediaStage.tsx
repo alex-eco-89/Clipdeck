@@ -42,6 +42,9 @@ interface MediaStageProps {
   onPlayStateChange: (playing: boolean) => void;
 }
 
+const TRANSPARENT_POSTER =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
 export const MediaStage: React.FC<MediaStageProps> = ({
   mediaUrl,
   metadata,
@@ -64,6 +67,12 @@ export const MediaStage: React.FC<MediaStageProps> = ({
   onLoadedMetadata,
   onPlayStateChange,
 }) => {
+  const [hasFrame, setHasFrame] = React.useState(false);
+
+  React.useEffect(() => {
+    setHasFrame(false);
+  }, [mediaUrl]);
+
   const codecSummary = [
     metadata.videoCodec ? metadata.videoCodec.toUpperCase() : null,
     metadata.audioCodec ? metadata.audioCodec.toUpperCase() : null,
@@ -85,14 +94,30 @@ export const MediaStage: React.FC<MediaStageProps> = ({
           playsInline
           preload="metadata"
           muted={isMuted}
+          poster={hasFrame ? undefined : TRANSPARENT_POSTER}
           onTimeUpdate={onTimeUpdate}
           onLoadedMetadata={onLoadedMetadata}
+          onLoadedData={() => setHasFrame(true)}
+          onSeeked={() => setHasFrame(true)}
           onPlay={() => onPlayStateChange(true)}
           onPause={() => onPlayStateChange(false)}
           onEnded={() => onPlayStateChange(false)}
           onClick={onTogglePlay}
           className={`w-full h-full object-contain cursor-pointer ${metadata.hasVideo ? 'block' : 'hidden'}`}
         />
+
+        {metadata.hasVideo && !hasFrame && !isPlaying && (
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            aria-label="Play video"
+            className="press-smooth absolute inset-0 flex items-center justify-center bg-[#07090D]/60 cursor-pointer"
+          >
+            <span className="glass-hotbar w-14 h-14 rounded-full flex items-center justify-center text-white">
+              <Play className="w-6 h-6 fill-current ml-0.5" aria-hidden="true" />
+            </span>
+          </button>
+        )}
 
         {!metadata.hasVideo && (
           <button

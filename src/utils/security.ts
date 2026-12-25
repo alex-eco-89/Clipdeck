@@ -2,7 +2,16 @@
  * Security utilities for local-first media validation, safe JSON parsing,
  * filename hygiene, and chapter/text export sanitization.
  */
-import type { BoundaryPolicy, ClipSegment, ExportSettings, OutputContainer, SplitMode, ThemeMode, ThemePalette } from '../types';
+import type {
+  BoundaryPolicy,
+  ClipSegment,
+  ExportSettings,
+  OutputContainer,
+  SaveDestination,
+  SplitMode,
+  ThemeMode,
+  ThemePalette,
+} from '../types';
 
 export const ALLOWED_OUTPUT_CONTAINERS: readonly OutputContainer[] = [
   'original',
@@ -18,6 +27,13 @@ export const ALLOWED_OUTPUT_CONTAINERS: readonly OutputContainer[] = [
 export const ALLOWED_BOUNDARY_POLICIES: readonly BoundaryPolicy[] = ['expand', 'shrink'];
 export const ALLOWED_SPLIT_MODES: readonly SplitMode[] = ['fixed', 'smart'];
 export const ALLOWED_THEME_MODES: readonly ThemeMode[] = ['dark', 'light'];
+export const ALLOWED_SAVE_DESTINATIONS: readonly SaveDestination[] = [
+  'gallery',
+  'downloads',
+  'music',
+  'choose',
+  'share',
+];
 export const ALLOWED_THEME_PALETTES: readonly ThemePalette[] = [
   'studio',
   'ios',
@@ -157,6 +173,7 @@ export function sanitizeExportSettings(
     audioOnly: typeof obj.audioOnly === 'boolean' ? obj.audioOnly : defaults.audioOnly,
     theme: oneOf(obj.theme, ALLOWED_THEME_MODES, defaults.theme),
     palette: oneOf(obj.palette, ALLOWED_THEME_PALETTES, defaults.palette),
+    saveDestination: oneOf(obj.saveDestination, ALLOWED_SAVE_DESTINATIONS, defaults.saveDestination),
   };
 }
 
