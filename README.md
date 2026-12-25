@@ -88,7 +88,7 @@ The Android APK is automatically built and attached when a GitHub release is pub
 
 ```text
 android-native/          # Native Capacitor plugin (MediaStore, SAF, Share Sheet)
-.github/workflows/       # Automated Android APK build workflow
+.github/workflows/       # CI checks and automated Android APK build workflows
 src/
   components/            # Media stage, timeline scrubber, split controls, settings, modals
   hooks/                 # Online status, PWA install, wake lock hooks
@@ -97,7 +97,9 @@ src/
 
 ## Contributing
 
-Contributions, bug reports, and feature ideas are welcome! Feel free to open an issue or submit a pull request. Please run `npm run lint` and `npx tsx --test src/utils/*.test.ts` before opening a PR.
+Contributions, bug reports, and feature ideas are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, guidelines, and verification steps.
+
+For security vulnerabilities, please see [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ## Creator
 

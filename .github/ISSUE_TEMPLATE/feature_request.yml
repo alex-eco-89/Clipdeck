@@ -1,0 +1,40 @@
+name: Feature Request
+description: Suggest an improvement or new feature for ClipDeck
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What problem does this solve, or what workflow would it improve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe how you'd like this feature to work.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Media engine / splitting / formats
+        - Timeline / UI / themes
+        - Export tools (chapters, JSON, CSV)
+        - Android APK / native storage / share
+        - PWA / offline support
+        - Docs / tests / CI
+        - Other
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add any screenshots, examples, or references.
+    validations:
+      required: false
