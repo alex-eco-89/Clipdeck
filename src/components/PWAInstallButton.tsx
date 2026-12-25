@@ -22,8 +22,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
 
   const buttonClasses =
     variant === 'header'
-      ? 'inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 border border-slate-300 dark:border-[#2B313C] text-slate-800 dark:text-[#F1F3F5] hover:bg-slate-100 dark:hover:bg-[#1A1E25] transition-colors cursor-pointer'
-      : 'inline-flex items-center justify-center gap-2 min-h-[46px] w-full px-5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-900 hover:bg-slate-800 dark:bg-[#1D222B] dark:hover:bg-[#262D38] text-white dark:text-[#F1F3F5] border border-slate-900 dark:border-[#2F3643] transition-colors cursor-pointer';
+      ? 'glass-pill-btn inline-flex items-center gap-2 h-10 px-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 text-slate-800 dark:text-[#F1F3F5] cursor-pointer'
+      : 'glass-ink-pill inline-flex items-center justify-center gap-2 min-h-[46px] w-full px-5 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap cursor-pointer';
 
   return (
     <>
@@ -34,40 +34,40 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
 
       {showGuide && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-md p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="install-guide-title"
           onClick={() => setShowGuide(false)}
         >
           <div
-            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#13161B] border border-slate-200 dark:border-[#252A33] p-6 pb-safe"
+            className="animate-modal-in glass-hotbar w-full sm:max-w-md rounded-t-[32px] sm:rounded-[30px] p-6 pb-safe text-slate-900 dark:text-[#F1F3F5]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-[#2F3642] mx-auto mb-4 sm:hidden" aria-hidden="true" />
+            <div className="w-10 h-1.5 rounded-full bg-slate-400/50 dark:bg-white/25 mx-auto mb-4 sm:hidden" aria-hidden="true" />
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#E5482E]/12 text-[#E5482E] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-[#E5482E]/15 border border-[#E5482E]/25 text-[#E5482E] flex items-center justify-center shrink-0">
                   <Smartphone className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
                   <h2 id="install-guide-title" className="font-display text-lg font-semibold text-slate-900 dark:text-[#F1F3F5]">
                     Install ClipDeck
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-[#949BA6]">Works offline with zero uploads</p>
+                  <p className="text-xs text-slate-500 dark:text-[#98A1B0]">Works offline with zero uploads</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="Close install guide"
-                className="min-w-[40px] min-h-[40px] rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:text-[#949BA6] dark:hover:bg-[#1E232B] cursor-pointer"
+                className="press-smooth w-9 h-9 rounded-full flex items-center justify-center text-slate-500 hover:bg-black/5 dark:text-[#98A1B0] dark:hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-5 space-y-4 text-sm text-slate-700 dark:text-[#D1D5DC] leading-relaxed">
+            <div className="mt-5 space-y-4 text-sm text-slate-700 dark:text-[#D5DAE2] leading-relaxed">
               {isIOS ? (
                 <ol className="space-y-2.5 list-decimal list-inside">
                   <li>Tap the <strong>Share</strong> icon in Safari.</li>
@@ -86,7 +86,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
                       <li>Choose <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
                     </ol>
                   </div>
-                  <div className="pt-3 border-t border-slate-200 dark:border-[#252A33]">
+                  <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.1]">
                     <p className="font-semibold text-slate-900 dark:text-[#F1F3F5] mb-1">Samsung Internet</p>
                     <ol className="space-y-1.5 list-decimal list-inside text-slate-600 dark:text-[#B4BBC6]">
                       <li>Tap the <strong>menu icon</strong> at the bottom right.</li>
@@ -95,7 +95,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
                   </div>
                 </>
               )}
-              <p className="text-xs text-slate-500 dark:text-[#949BA6] pt-1">
+              <p className="text-xs text-slate-500 dark:text-[#98A1B0] pt-1">
                 Tip: In Settings, keep Low-Memory Safe Mode enabled on 4 GB–6 GB phones when splitting long episodes.
               </p>
             </div>
@@ -103,7 +103,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="mt-6 w-full min-h-[46px] rounded-xl bg-slate-900 dark:bg-[#F1F3F5] text-white dark:text-[#0B0D10] text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              className="glass-ink-pill mt-6 w-full min-h-[46px] rounded-full text-sm font-semibold cursor-pointer"
             >
               Got it
             </button>

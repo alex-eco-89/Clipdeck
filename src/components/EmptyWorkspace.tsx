@@ -53,7 +53,7 @@ export const EmptyWorkspace: React.FC<EmptyWorkspaceProps> = ({
             Copies original video and audio streams directly without re-encoding, so your resolution, bitrate, and exact frame rate stay untouched. Everything stays on your device.
           </p>
 
-          {/* Dropzone surface */}
+          {/* Liquid glass dropzone surface */}
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -61,10 +61,10 @@ export const EmptyWorkspace: React.FC<EmptyWorkspaceProps> = ({
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
-            className={`mt-7 rounded-2xl border transition-colors p-5 sm:p-6 ${
+            className={`mt-7 rounded-[28px] p-5 sm:p-6 transition-all duration-300 ${
               isDragging
-                ? 'border-[#E5482E] bg-[#E5482E]/8'
-                : 'border-slate-200 dark:border-[#252A33] bg-white dark:bg-[#13161B]'
+                ? 'glass-panel border-[#E5482E] ring-2 ring-[#E5482E]/30 scale-[1.01]'
+                : 'glass-panel'
             }`}
           >
             <input
@@ -81,7 +81,7 @@ export const EmptyWorkspace: React.FC<EmptyWorkspaceProps> = ({
                 type="button"
                 disabled={isLoading}
                 onClick={() => inputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-xl bg-[#E5482E] hover:bg-[#D13F27] disabled:opacity-60 text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                className="glass-accent-pill inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-full disabled:opacity-60 text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <FolderOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{isLoading ? 'Reading file...' : 'Choose video or audio'}</span>
@@ -91,21 +91,21 @@ export const EmptyWorkspace: React.FC<EmptyWorkspaceProps> = ({
                 type="button"
                 disabled={isLoading}
                 onClick={onLoadDemo}
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl border border-slate-300 dark:border-[#2C3340] hover:bg-slate-50 dark:hover:bg-[#1A1E25] text-slate-800 dark:text-[#E7E9ED] text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                className="glass-pill-btn inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-full text-slate-800 dark:text-[#E7E9ED] text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Try sample podcast</span>
               </button>
             </div>
 
-            <p className="mt-3.5 text-xs text-slate-500 dark:text-[#8E96A4] leading-relaxed">
+            <p className="mt-4 text-xs text-slate-500 dark:text-[#98A1B0] leading-relaxed">
               MP4 · MOV · WebM · MKV · M4A · MP3 · WAV · FLAC · OGG — drop a file here or pick from device storage.
             </p>
 
             {errorMessage && (
               <div
                 role="alert"
-                className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300"
+                className="mt-4 rounded-2xl border border-red-500/30 bg-red-500/12 backdrop-blur-md px-4 py-3 text-sm text-red-700 dark:text-red-300"
               >
                 {errorMessage}
               </div>
@@ -113,16 +113,16 @@ export const EmptyWorkspace: React.FC<EmptyWorkspaceProps> = ({
           </div>
         </div>
 
-        {/* Right: Studio Visual Card */}
+        {/* Right: Studio Visual Card with floating glass caption pill */}
         <div className="lg:col-span-5 flex flex-col">
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-[#252A33] bg-[#13161B] aspect-[16/10] lg:aspect-auto lg:h-full min-h-[240px]">
+          <div className="relative overflow-hidden rounded-[28px] border border-white/60 dark:border-white/[0.12] bg-[#13161B] shadow-[0_20px_50px_-18px_rgba(0,0,0,0.35)] aspect-[16/10] lg:aspect-auto lg:h-full min-h-[240px]">
             {!imgFailed ? (
               <img
                 src={STUDIO_IMAGE_SRC}
                 alt="Minimal podcast recording studio desk with dynamic microphone and headphones"
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.03]"
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#181C24] via-[#12151B] to-[#0B0D10] text-[#9FA6B2] p-6">
@@ -130,11 +130,11 @@ export const EmptyWorkspace: React.FC<EmptyWorkspaceProps> = ({
                 <p className="font-display text-base font-semibold text-[#F1F3F5]">ClipDeck Studio</p>
               </div>
             )}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-5">
+            <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-black/45 backdrop-blur-xl border border-white/20 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
               <p className="text-sm font-medium text-white">
                 Direct packet copy preserves every frame
               </p>
-              <p className="mt-1 text-xs text-white/75 font-mono-num">
+              <p className="mt-0.5 text-xs text-white/75 font-mono-num">
                 Original Codec · Same Bitrate · Same FPS
               </p>
             </div>

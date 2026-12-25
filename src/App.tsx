@@ -104,7 +104,7 @@ export default function App() {
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', settings.theme === 'dark' ? '#0B0D10' : '#F6F7F9');
+      metaTheme.setAttribute('content', settings.theme === 'dark' ? '#080A0E' : '#EEF1F6');
     }
     saveExportSettings(settings);
   }, [settings]);
@@ -653,8 +653,14 @@ export default function App() {
     }
   };
 
+  const mobileTabIndex = activeTab === 'cut' ? 0 : activeTab === 'clips' ? 1 : 2;
+  const viewKey = activeTab === 'settings' ? 'settings' : !metadata || !mediaUrl ? 'empty' : 'studio';
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F7F9] dark:bg-[#0B0D10] text-slate-900 dark:text-[#F1F3F5]">
+    <div className="relative min-h-screen flex flex-col bg-[var(--canvas-bg)] text-slate-900 dark:text-[#F1F3F5] overflow-x-clip">
+      {/* Subtle ambient refractive lighting behind floating glass chrome */}
+      <div className="ambient-canvas" aria-hidden="true" />
+
       {/* Hidden global file picker for "Open file" header action */}
       <input
         ref={fileInputRef}
@@ -669,54 +675,65 @@ export default function App() {
         aria-label="Open a different video or audio file"
       />
 
-      {/* Single-Row Top Bar (3-zone contract, <=56px height) */}
-      <header className="sticky top-0 z-30 h-[52px] sm:h-[56px] pt-safe border-b border-slate-200 dark:border-[#1E232C] bg-[#F6F7F9]/90 dark:bg-[#0B0D10]/90 backdrop-blur-md">
-        <div className="mx-auto h-full w-full max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-6">
-          {/* Zone 1: Brand Wordmark */}
+      {/* Floating Liquid Glass Pill Header Hotbar */}
+      <div className="sticky top-0 z-30 pt-[max(env(safe-area-inset-top,0px),10px)] px-3 sm:px-5 lg:px-8 pointer-events-none">
+        <header className="pointer-events-auto mx-auto w-full max-w-6xl h-[54px] sm:h-[58px] rounded-full glass-hotbar px-2.5 sm:px-3.5 flex items-center justify-between gap-3">
+          {/* Zone 1: Brand Pill Wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('cut')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-[#F1F3F5] whitespace-nowrap shrink-0 cursor-pointer"
+            className="press-smooth inline-flex items-center gap-2.5 pl-2.5 pr-3 h-10 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.07] font-display text-[17px] font-bold tracking-tight text-slate-900 dark:text-[#F1F3F5] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            ClipDeck
+            <span
+              aria-hidden="true"
+              className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#FF6E54] to-[#D93D23] shadow-[0_0_10px_rgba(229,72,46,0.55)]"
+            />
+            <span>ClipDeck</span>
           </button>
 
-          {/* Zone 2: Clean Text Nav Links */}
+          {/* Zone 2: Sliding Liquid Glass Nav Pill */}
           <nav
-            className={`${metadata ? 'hidden lg:flex' : 'flex'} items-center gap-4 sm:gap-6 text-sm font-medium`}
+            className={`${metadata ? 'hidden lg:grid' : 'grid'} relative grid-cols-2 items-center p-1 rounded-full glass-track text-xs sm:text-[13px] font-medium shrink-0`}
             aria-label="Workspace navigation"
           >
+            <span
+              aria-hidden="true"
+              className="glass-active-pill pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full"
+              style={{
+                transform: `translate3d(${activeTab === 'settings' ? '100%' : '0%'}, 0, 0)`,
+              }}
+            />
             <button
               type="button"
               onClick={() => setActiveTab('cut')}
-              className={`hidden sm:inline-block whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer ${
+              className={`relative z-10 min-w-[78px] sm:min-w-[88px] h-8 px-3.5 rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                 activeTab !== 'settings'
-                  ? 'text-slate-900 dark:text-[#F1F3F5] border-b-2 border-[#E5482E]'
-                  : 'text-slate-600 dark:text-[#949BA6] hover:text-slate-900 dark:hover:text-[#F1F3F5]'
+                  ? 'text-slate-950 dark:text-white font-semibold'
+                  : 'text-slate-600 dark:text-[#9AA3B2] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
               }`}
             >
               Studio
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab(activeTab === 'settings' ? 'cut' : 'settings')}
-              className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer ${
+              onClick={() => setActiveTab('settings')}
+              className={`relative z-10 min-w-[78px] sm:min-w-[88px] h-8 px-3.5 rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                 activeTab === 'settings'
-                  ? 'text-slate-900 dark:text-[#F1F3F5] border-b-2 border-[#E5482E]'
-                  : 'text-slate-600 dark:text-[#949BA6] hover:text-slate-900 dark:hover:text-[#F1F3F5]'
+                  ? 'text-slate-950 dark:text-white font-semibold'
+                  : 'text-slate-600 dark:text-[#9AA3B2] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
               }`}
             >
               Settings
             </button>
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Zone 3: Primary Action Pill */}
+          <div className="flex items-center gap-2 shrink-0 pr-0.5">
             {metadata ? (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 min-h-[38px] px-3.5 rounded-lg bg-slate-900 dark:bg-[#F1F3F5] text-white dark:text-[#0B0D10] text-xs font-semibold whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
+                className="glass-ink-pill inline-flex items-center gap-2 h-10 px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <FolderOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Open file</span>
@@ -725,11 +742,12 @@ export default function App() {
               <PWAInstallButton variant="header" />
             )}
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
       {/* Main Content */}
-      <div className={`flex-1 ${metadata ? 'pb-20 lg:pb-8' : 'pb-8'}`}>
+      <div className={`relative z-10 flex-1 ${metadata ? 'pb-28 lg:pb-10' : 'pb-10'}`}>
+        <div key={viewKey} className="animate-view-enter">
         {activeTab === 'settings' ? (
           <main className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
             <SettingsPanel
@@ -746,12 +764,12 @@ export default function App() {
             errorMessage={loadError}
           />
         ) : (
-          <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4">
+          <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
             {/* Large file stability banner for mobile browsers */}
             {metadata.isLargeFile && showLargeFileNotice && (
               <div
                 role="status"
-                className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 flex items-start justify-between gap-3 text-xs text-amber-900 dark:text-amber-200"
+                className="rounded-3xl border border-amber-500/30 bg-amber-500/12 backdrop-blur-xl px-4 py-3 flex items-start justify-between gap-3 text-xs text-amber-900 dark:text-amber-200 shadow-sm"
               >
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
@@ -763,7 +781,7 @@ export default function App() {
                   type="button"
                   onClick={() => setShowLargeFileNotice(false)}
                   aria-label="Dismiss large file notice"
-                  className="p-1 rounded-md hover:bg-amber-500/15 shrink-0 cursor-pointer"
+                  className="press-smooth p-1.5 rounded-full hover:bg-amber-500/15 shrink-0 cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -771,11 +789,11 @@ export default function App() {
             )}
 
             {/* Responsive 2-column desktop studio / tabbed mobile layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
               {/* Left Column: Stage + Timeline + Split Controls */}
               <div
-                className={`lg:col-span-7 space-y-4 ${
-                  activeTab === 'clips' ? 'hidden lg:block' : 'block'
+                className={`lg:col-span-7 space-y-5 ${
+                  activeTab === 'clips' ? 'hidden lg:block' : 'block animate-view-enter'
                 }`}
               >
                 <MediaStage
@@ -827,7 +845,7 @@ export default function App() {
               {/* Right Column: Segment Queue & Lossless Exporter */}
               <div
                 className={`lg:col-span-5 ${
-                  activeTab === 'cut' ? 'hidden lg:block' : 'block'
+                  activeTab === 'cut' ? 'hidden lg:block' : 'block animate-view-enter'
                 }`}
               >
                 <SegmentList
@@ -869,62 +887,73 @@ export default function App() {
             <OwnerSignature variant="footer" />
           </main>
         )}
+        </div>
       </div>
 
-      {/* Mobile Bottom Tab Bar (60px — keeps total sticky chrome <= 13.3% of 844px) */}
+      {/* Floating Liquid Glass Pill Mobile Bottom Dock */}
       {metadata && (
-        <nav
-          aria-label="Mobile navigation"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-[60px] pb-safe bg-[#F6F7F9]/95 dark:bg-[#0B0D10]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#1E232C] grid grid-cols-3 items-center"
-        >
-          <button
-            type="button"
-            onClick={() => setActiveTab('cut')}
-            className={`flex flex-col items-center justify-center min-h-[44px] cursor-pointer ${
-              activeTab === 'cut'
-                ? 'text-[#E5482E]'
-                : 'text-slate-500 dark:text-[#8E96A4]'
-            }`}
+        <div className="lg:hidden fixed bottom-[max(env(safe-area-inset-bottom,0px),12px)] left-4 right-4 z-30 flex justify-center pointer-events-none">
+          <nav
+            aria-label="Mobile navigation"
+            className="pointer-events-auto relative w-full max-w-[360px] h-[60px] p-1.5 rounded-full glass-hotbar grid grid-cols-3 items-center"
           >
-            <Scissors className="w-5 h-5" aria-hidden="true" />
-            <span className="text-[11px] font-medium mt-0.5 leading-none">Cut</span>
-          </button>
+            <span
+              aria-hidden="true"
+              className="glass-active-pill pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-12px)/3)] rounded-full"
+              style={{
+                transform: `translate3d(${mobileTabIndex * 100}%, 0, 0)`,
+              }}
+            />
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('clips')}
-            className={`flex flex-col items-center justify-center min-h-[44px] cursor-pointer ${
-              activeTab === 'clips'
-                ? 'text-[#E5482E]'
-                : 'text-slate-500 dark:text-[#8E96A4]'
-            }`}
-          >
-            <ListVideo className="w-5 h-5" aria-hidden="true" />
-            <span className="text-[11px] font-medium mt-0.5 leading-none">
-              Clips ({segments.length})
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('cut')}
+              className={`relative z-10 press-smooth flex flex-col items-center justify-center h-full rounded-full transition-colors duration-200 cursor-pointer ${
+                activeTab === 'cut'
+                  ? 'text-[#E5482E]'
+                  : 'text-slate-600 dark:text-[#98A1B0]'
+              }`}
+            >
+              <Scissors className="w-[18px] h-[18px]" aria-hidden="true" />
+              <span className="text-[11px] font-semibold mt-0.5 leading-none">Cut</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('settings')}
-            className={`flex flex-col items-center justify-center min-h-[44px] cursor-pointer ${
-              activeTab === 'settings'
-                ? 'text-[#E5482E]'
-                : 'text-slate-500 dark:text-[#8E96A4]'
-            }`}
-          >
-            <Settings className="w-5 h-5" aria-hidden="true" />
-            <span className="text-[11px] font-medium mt-0.5 leading-none">Settings</span>
-          </button>
-        </nav>
+            <button
+              type="button"
+              onClick={() => setActiveTab('clips')}
+              className={`relative z-10 press-smooth flex flex-col items-center justify-center h-full rounded-full transition-colors duration-200 cursor-pointer ${
+                activeTab === 'clips'
+                  ? 'text-[#E5482E]'
+                  : 'text-slate-600 dark:text-[#98A1B0]'
+              }`}
+            >
+              <ListVideo className="w-[18px] h-[18px]" aria-hidden="true" />
+              <span className="text-[11px] font-semibold mt-0.5 leading-none">
+                Clips ({segments.length})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('settings')}
+              className={`relative z-10 press-smooth flex flex-col items-center justify-center h-full rounded-full transition-colors duration-200 cursor-pointer ${
+                activeTab === 'settings'
+                  ? 'text-[#E5482E]'
+                  : 'text-slate-600 dark:text-[#98A1B0]'
+              }`}
+            >
+              <Settings className="w-[18px] h-[18px]" aria-hidden="true" />
+              <span className="text-[11px] font-semibold mt-0.5 leading-none">Settings</span>
+            </button>
+          </nav>
+        </div>
       )}
 
-      {/* Non-blocking feedback toast with Undo */}
+      {/* Non-blocking liquid glass feedback toast pill with Undo */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] inline-flex items-center gap-3 rounded-xl bg-slate-900 dark:bg-[#F1F3F5] text-white dark:text-[#0B0D10] px-4 py-2.5 text-xs font-medium shadow-lg"
+          className="animate-toast-in glass-hotbar fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] inline-flex items-center gap-3 rounded-full text-slate-900 dark:text-[#F1F3F5] pl-4 pr-2.5 py-2 text-xs font-medium"
         >
           <span className="truncate">{toast.message}</span>
           {toast.undoSegments && (
@@ -934,7 +963,7 @@ export default function App() {
                 setSegments(toast.undoSegments!);
                 setToast(null);
               }}
-              className="font-semibold text-[#FF8A75] dark:text-[#C93B22] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="glass-accent-pill px-3 py-1 rounded-full text-[11px] font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
             >
               Undo
             </button>
@@ -943,7 +972,7 @@ export default function App() {
             type="button"
             onClick={() => setToast(null)}
             aria-label="Dismiss notification"
-            className="opacity-70 hover:opacity-100 shrink-0 cursor-pointer"
+            className="press-smooth p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 opacity-75 hover:opacity-100 shrink-0 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>

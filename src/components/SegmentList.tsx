@@ -104,15 +104,15 @@ export const SegmentList: React.FC<SegmentListProps> = ({
   return (
     <section
       aria-label="Segments queue"
-      className="rounded-2xl border border-slate-200 dark:border-[#252A33] bg-white dark:bg-[#13161B] flex flex-col overflow-hidden"
+      className="glass-panel rounded-[28px] flex flex-col overflow-hidden"
     >
-      {/* Header */}
-      <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#1E232C] flex items-center justify-between gap-2">
+      {/* Header Hotbar */}
+      <div className="px-4 py-3.5 border-b border-black/[0.06] dark:border-white/[0.07] bg-white/[0.35] dark:bg-white/[0.03] backdrop-blur-xl flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 className="font-display text-base font-semibold text-slate-900 dark:text-[#F1F3F5]">
             Clips
           </h2>
-          <p className="text-xs text-slate-500 dark:text-[#949BA6] font-mono-num whitespace-nowrap">
+          <p className="text-xs text-slate-500 dark:text-[#98A1B0] font-mono-num whitespace-nowrap">
             <span className="sm:hidden">
               {selectedCount}/{segments.length} selected{savedCount > 0 ? ` · ${savedCount} saved` : ''}
             </span>
@@ -127,7 +127,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
             <button
               type="button"
               onClick={onToggleSelectAll}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-lg text-xs font-medium text-slate-600 dark:text-[#9FA6B2] hover:bg-slate-100 dark:hover:bg-[#1C212A] whitespace-nowrap cursor-pointer"
+              className="glass-pill-btn inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-semibold text-slate-700 dark:text-[#DCE1E8] whitespace-nowrap cursor-pointer"
             >
               {allSelected ? (
                 <CheckSquare className="w-3.5 h-3.5 text-[#E5482E]" aria-hidden="true" />
@@ -142,7 +142,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
             <button
               type="button"
               onClick={onStopBatch}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg bg-slate-900 dark:bg-[#F1F3F5] text-white dark:text-[#0B0D10] text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="glass-ink-pill inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Stop batch</span>
@@ -152,7 +152,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
               type="button"
               disabled={selectedCount === 0 || anyExporting}
               onClick={onExportBatch}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg bg-[#E5482E] hover:bg-[#D13F27] disabled:opacity-45 text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+              className="glass-accent-pill inline-flex items-center gap-1.5 h-9 px-4 rounded-full disabled:opacity-40 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Export {selectedCount > 0 ? selectedCount : 'all'}</span>
@@ -165,7 +165,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
       {isBatchExporting && batchLabel && (
         <div
           role="status"
-          className="px-4 py-2.5 bg-[#E5482E]/10 border-b border-[#E5482E]/25 flex items-center gap-2.5 text-xs font-medium text-[#B9351E] dark:text-[#FF8A75]"
+          className="px-4 py-2.5 bg-[#E5482E]/12 border-b border-[#E5482E]/25 backdrop-blur-md flex items-center gap-2.5 text-xs font-medium text-[#B9351E] dark:text-[#FF8A75]"
         >
           <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
           <span className="truncate">{batchLabel}</span>
@@ -175,13 +175,13 @@ export const SegmentList: React.FC<SegmentListProps> = ({
       {/* List body */}
       {segments.length === 0 ? (
         <div className="px-6 py-12 text-center">
-          <p className="text-sm font-medium text-slate-800 dark:text-[#E7E9ED]">No clips yet</p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-[#949BA6]">
+          <p className="text-sm font-semibold text-slate-800 dark:text-[#E7E9ED]">No clips yet</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-[#98A1B0]">
             Pick 3m, 4m, or 5m above to split this recording automatically.
           </p>
         </div>
       ) : (
-        <ul className="divide-y divide-slate-100 dark:divide-[#1E232C] max-h-[58vh] lg:max-h-[600px] overflow-y-auto">
+        <ul className="smooth-scroll divide-y divide-black/[0.05] dark:divide-white/[0.06] max-h-[58vh] lg:max-h-[600px] overflow-y-auto">
           {segments.map((seg, idx) => {
             const isActive = seg.id === activeSegmentId;
             const estBytes = estimateSegmentBytes(
@@ -197,10 +197,10 @@ export const SegmentList: React.FC<SegmentListProps> = ({
               <li
                 key={seg.id}
                 data-testid="segment-row"
-                className={`px-3.5 sm:px-4 py-3 transition-colors ${
+                className={`px-3.5 sm:px-4 py-3 transition-colors duration-200 ${
                   isActive
-                    ? 'bg-[#E5482E]/[0.06] dark:bg-[#E5482E]/[0.09]'
-                    : 'hover:bg-slate-50/70 dark:hover:bg-[#171B22]'
+                    ? 'bg-[#E5482E]/[0.08] dark:bg-[#E5482E]/[0.12]'
+                    : 'hover:bg-white/40 dark:hover:bg-white/[0.035]'
                 }`}
               >
                 <div className="flex items-start gap-2.5">
@@ -209,7 +209,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                     onClick={() => onToggleSelect(seg.id)}
                     aria-label={seg.selected ? `Deselect ${seg.title}` : `Select ${seg.title}`}
                     aria-pressed={seg.selected}
-                    className="min-w-[36px] min-h-[36px] -ml-1.5 flex items-center justify-center rounded-lg text-slate-400 dark:text-[#667080] hover:text-slate-700 dark:hover:text-[#CBD2DC] cursor-pointer shrink-0"
+                    className="press-smooth min-w-[36px] min-h-[36px] -ml-1.5 flex items-center justify-center rounded-full text-slate-400 dark:text-[#6C7789] hover:text-slate-700 dark:hover:text-[#CBD2DC] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer shrink-0"
                   >
                     {seg.selected ? (
                       <CheckSquare className="w-4 h-4 text-[#E5482E]" aria-hidden="true" />
@@ -226,30 +226,30 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                         onChange={(e) => onRenameSegment(seg.id, e.target.value)}
                         onFocus={() => onSelectSegment(seg)}
                         aria-label={`Rename clip ${seg.index}`}
-                        className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 dark:text-[#F1F3F5] focus:outline-none focus:bg-slate-100 dark:focus:bg-[#1E232B] rounded px-1 -ml-1"
+                        className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 dark:text-[#F1F3F5] focus:outline-none focus:bg-white/60 dark:focus:bg-white/[0.08] rounded-full px-2 -ml-2 transition-colors"
                       />
 
                       {seg.status === 'saved' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1F8A5B] dark:text-[#5DD39E] shrink-0">
-                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1F8A5B]/15 text-[11px] font-semibold text-[#176844] dark:text-[#5DD39E] shrink-0">
+                          <Check className="w-3 h-3" aria-hidden="true" />
                           <span>Saved</span>
                         </span>
                       )}
                       {seg.status === 'queued' && (
-                        <span className="text-[11px] font-medium text-slate-500 dark:text-[#949BA6] shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-slate-500/12 text-[11px] font-medium text-slate-600 dark:text-[#A4AEBD] shrink-0">
                           Queued
                         </span>
                       )}
                       {seg.status === 'error' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 dark:text-red-400 shrink-0">
-                          <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/15 text-[11px] font-semibold text-red-600 dark:text-red-400 shrink-0">
+                          <AlertCircle className="w-3 h-3" aria-hidden="true" />
                           <span>Failed</span>
                         </span>
                       )}
                     </div>
 
                     {/* Clean unboxed timecode metadata */}
-                    <p className="mt-0.5 font-mono-num text-xs text-slate-600 dark:text-[#949BA6]">
+                    <p className="mt-0.5 font-mono-num text-xs text-slate-600 dark:text-[#98A1B0]">
                       {formatTimecode(seg.start)} – {formatTimecode(seg.end)} · {formatDurationCompact(dur)} ·{' '}
                       {seg.exportedBytes != null
                         ? formatFileSize(seg.exportedBytes)
@@ -265,26 +265,26 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                     {/* Progress bar when actively exporting */}
                     {seg.status === 'exporting' && (
                       <div className="mt-2 space-y-1">
-                        <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-[#232833] overflow-hidden">
+                        <div className="h-2 w-full rounded-full glass-track overflow-hidden">
                           <div
-                            className="h-full bg-[#E5482E] transition-all duration-150"
+                            className="h-full rounded-full bg-gradient-to-r from-[#FF6D52] to-[#E5482E] transition-all duration-200 ease-out"
                             style={{ width: `${Math.max(4, Math.round(seg.progress * 100))}%` }}
                           />
                         </div>
-                        <p className="font-mono-num text-[11px] text-slate-500 dark:text-[#949BA6]">
+                        <p className="font-mono-num text-[11px] text-slate-500 dark:text-[#98A1B0]">
                           Copying original packets... {Math.round(seg.progress * 100)}%
                         </p>
                       </div>
                     )}
 
-                    {/* Row Actions — compact single-line layout consistent across all cards */}
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-0.5">
+                    {/* Row Actions — compact single-line frosted pill layout */}
+                    <div className="mt-2.5 flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
                         <button
                           type="button"
                           onClick={() => onPreviewSegment(seg)}
                           aria-label={`Preview ${seg.title}`}
-                          className="inline-flex items-center gap-1 min-h-[34px] px-2 rounded-lg text-xs font-medium text-slate-700 dark:text-[#CBD2DC] hover:bg-slate-100 dark:hover:bg-[#1E232D] whitespace-nowrap cursor-pointer"
+                          className="press-smooth inline-flex items-center gap-1 h-8 px-2 sm:px-2.5 rounded-full text-xs font-medium text-slate-700 dark:text-[#D1D7E0] hover:bg-white/70 dark:hover:bg-white/[0.1] whitespace-nowrap cursor-pointer"
                         >
                           <Play className="w-3 h-3 shrink-0" aria-hidden="true" />
                           <span>Play</span>
@@ -295,7 +295,11 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                           onClick={() => openEditor(seg)}
                           aria-label={`Adjust time range for ${seg.title}`}
                           aria-expanded={isEditing}
-                          className="inline-flex items-center gap-1 min-h-[34px] px-2 rounded-lg text-xs font-medium text-slate-700 dark:text-[#CBD2DC] hover:bg-slate-100 dark:hover:bg-[#1E232D] whitespace-nowrap cursor-pointer"
+                          className={`press-smooth inline-flex items-center gap-1 h-8 px-2 sm:px-2.5 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer ${
+                            isEditing
+                              ? 'bg-slate-900/10 dark:bg-white/[0.14] text-slate-950 dark:text-white'
+                              : 'text-slate-700 dark:text-[#D1D7E0] hover:bg-white/70 dark:hover:bg-white/[0.1]'
+                          }`}
                         >
                           <SlidersHorizontal className="w-3 h-3 shrink-0" aria-hidden="true" />
                           <span>Trim</span>
@@ -307,7 +311,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                             onClick={() => onMergeNext(seg.id)}
                             aria-label={`Merge ${seg.title} with next clip`}
                             title="Merge with next"
-                            className="inline-flex items-center gap-1 min-h-[34px] px-2 rounded-lg text-xs font-medium text-slate-700 dark:text-[#CBD2DC] hover:bg-slate-100 dark:hover:bg-[#1E232D] whitespace-nowrap cursor-pointer"
+                            className="press-smooth inline-flex items-center gap-1 h-8 px-2 sm:px-2.5 rounded-full text-xs font-medium text-slate-700 dark:text-[#D1D7E0] hover:bg-white/70 dark:hover:bg-white/[0.1] whitespace-nowrap cursor-pointer"
                           >
                             <GitMerge className="w-3 h-3 shrink-0" aria-hidden="true" />
                             <span className="hidden sm:inline">Merge</span>
@@ -318,7 +322,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                           type="button"
                           onClick={() => onDeleteSegment(seg.id)}
                           aria-label={`Delete ${seg.title}`}
-                          className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] rounded-lg text-slate-500 hover:text-red-600 dark:text-[#7E8694] dark:hover:text-red-400 hover:bg-red-500/10 shrink-0 cursor-pointer"
+                          className="press-smooth inline-flex items-center justify-center w-8 h-8 rounded-full text-slate-500 hover:text-red-600 dark:text-[#848E9E] dark:hover:text-red-400 hover:bg-red-500/12 shrink-0 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
@@ -329,7 +333,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                           <button
                             type="button"
                             onClick={onCancelCurrentExport}
-                            className="inline-flex items-center gap-1 min-h-[34px] px-3 rounded-lg border border-slate-300 dark:border-[#323A47] text-xs font-medium text-slate-700 dark:text-[#E7E9ED] hover:bg-slate-100 dark:hover:bg-[#222833] whitespace-nowrap cursor-pointer"
+                            className="glass-pill-btn inline-flex items-center gap-1 h-8 px-3.5 rounded-full text-xs font-semibold text-slate-700 dark:text-[#E7E9ED] whitespace-nowrap cursor-pointer"
                           >
                             <X className="w-3 h-3 shrink-0" aria-hidden="true" />
                             <span>Cancel</span>
@@ -340,10 +344,10 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                             disabled={anyExporting}
                             onClick={() => onExportSingle(seg)}
                             aria-label={`Export ${seg.title} losslessly`}
-                            className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap disabled:opacity-40 transition-colors cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap disabled:opacity-40 cursor-pointer ${
                               seg.status === 'saved'
-                                ? 'bg-[#1F8A5B]/14 text-[#176844] dark:text-[#5DD39E] hover:bg-[#1F8A5B]/22'
-                                : 'bg-slate-900 dark:bg-[#F1F3F5] text-white dark:text-[#0B0D10] hover:opacity-90'
+                                ? 'press-smooth bg-[#1F8A5B]/16 border border-[#1F8A5B]/30 text-[#176844] dark:text-[#5DD39E] hover:bg-[#1F8A5B]/24'
+                                : 'glass-ink-pill'
                             }`}
                           >
                             <Download className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -359,12 +363,12 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                       </div>
                     </div>
 
-                    {/* Inline trim editor */}
+                    {/* Inline glass trim editor */}
                     {isEditing && (
-                      <div className="mt-3 pt-3 border-t border-slate-200 dark:border-[#242A34] space-y-2.5">
+                      <div className="animate-view-enter mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
                         <div className="grid grid-cols-2 gap-2.5">
                           <div>
-                            <label htmlFor={`start-${seg.id}`} className="block text-[11px] text-slate-500 dark:text-[#949BA6] mb-1">
+                            <label htmlFor={`start-${seg.id}`} className="block text-[11px] font-medium text-slate-500 dark:text-[#98A1B0] mb-1 pl-1">
                               Start time
                             </label>
                             <input
@@ -372,18 +376,18 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                               type="text"
                               value={startDraft}
                               onChange={(e) => setStartDraft(e.target.value)}
-                              className="w-full min-h-[38px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2F3643] bg-white dark:bg-[#0E1115] font-mono-num text-xs text-slate-900 dark:text-[#F1F3F5] focus:outline-none focus:border-[#E5482E]"
+                              className="glass-input w-full h-9 px-3 rounded-full font-mono-num text-xs text-slate-900 dark:text-[#F1F3F5]"
                             />
                             <button
                               type="button"
                               onClick={() => setStartDraft(formatTimecode(currentTime))}
-                              className="mt-1 text-[11px] font-medium text-[#C93B22] dark:text-[#F06449] hover:underline cursor-pointer"
+                              className="mt-1 pl-1 text-[11px] font-medium text-[#C93B22] dark:text-[#FF7B63] hover:underline cursor-pointer"
                             >
                               Use playhead ({formatTimecode(currentTime)})
                             </button>
                           </div>
                           <div>
-                            <label htmlFor={`end-${seg.id}`} className="block text-[11px] text-slate-500 dark:text-[#949BA6] mb-1">
+                            <label htmlFor={`end-${seg.id}`} className="block text-[11px] font-medium text-slate-500 dark:text-[#98A1B0] mb-1 pl-1">
                               End time
                             </label>
                             <input
@@ -391,12 +395,12 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                               type="text"
                               value={endDraft}
                               onChange={(e) => setEndDraft(e.target.value)}
-                              className="w-full min-h-[38px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2F3643] bg-white dark:bg-[#0E1115] font-mono-num text-xs text-slate-900 dark:text-[#F1F3F5] focus:outline-none focus:border-[#E5482E]"
+                              className="glass-input w-full h-9 px-3 rounded-full font-mono-num text-xs text-slate-900 dark:text-[#F1F3F5]"
                             />
                             <button
                               type="button"
                               onClick={() => setEndDraft(formatTimecode(currentTime))}
-                              className="mt-1 text-[11px] font-medium text-[#C93B22] dark:text-[#F06449] hover:underline cursor-pointer"
+                              className="mt-1 pl-1 text-[11px] font-medium text-[#C93B22] dark:text-[#FF7B63] hover:underline cursor-pointer"
                             >
                               Use playhead ({formatTimecode(currentTime)})
                             </button>
@@ -404,7 +408,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                         </div>
 
                         {boundsError && (
-                          <p className="text-xs text-red-600 dark:text-red-400" role="alert">
+                          <p className="text-xs text-red-600 dark:text-red-400 px-1" role="alert">
                             {boundsError}
                           </p>
                         )}
@@ -413,7 +417,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                           <button
                             type="button"
                             onClick={() => commitBounds(seg)}
-                            className="min-h-[36px] px-3.5 rounded-lg bg-[#E5482E] text-white text-xs font-semibold cursor-pointer"
+                            className="glass-accent-pill h-9 px-4 rounded-full text-white text-xs font-semibold cursor-pointer"
                           >
                             Apply trim
                           </button>
@@ -423,7 +427,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                               setEditingId(null);
                               setBoundsError(null);
                             }}
-                            className="min-h-[36px] px-3 rounded-lg text-xs font-medium text-slate-600 dark:text-[#949BA6] hover:bg-slate-100 dark:hover:bg-[#1E232D] cursor-pointer"
+                            className="press-smooth h-9 px-3.5 rounded-full text-xs font-medium text-slate-600 dark:text-[#98A1B0] hover:bg-white/60 dark:hover:bg-white/[0.08] cursor-pointer"
                           >
                             Cancel
                           </button>

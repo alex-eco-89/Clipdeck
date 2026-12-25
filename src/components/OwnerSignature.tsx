@@ -126,19 +126,19 @@ export const OwnerSignature: React.FC<OwnerSignatureProps> = ({ variant = 'showc
   return (
     <section
       aria-label="Creator and owner details"
-      className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-[#262C36] bg-white dark:bg-[#111419] p-6 sm:p-8"
+      className="glass-panel relative overflow-hidden rounded-[28px] p-6 sm:p-8"
     >
       {/* Delicate ambient studio key-light (subtle, zero neon glow) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(229,72,46,0.10)_0%,transparent_68%)] dark:bg-[radial-gradient(circle,rgba(229,72,46,0.14)_0%,transparent_68%)]"
+        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(229,72,46,0.12)_0%,transparent_68%)] dark:bg-[radial-gradient(circle,rgba(229,72,46,0.16)_0%,transparent_68%)]"
       />
 
       {/* Precision hairline corner crop marks */}
-      <span aria-hidden="true" className="pointer-events-none absolute top-3 left-3 w-2.5 h-2.5 border-t border-l border-slate-300 dark:border-[#343C4A]" />
-      <span aria-hidden="true" className="pointer-events-none absolute top-3 right-3 w-2.5 h-2.5 border-t border-r border-slate-300 dark:border-[#343C4A]" />
-      <span aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3 w-2.5 h-2.5 border-b border-l border-slate-300 dark:border-[#343C4A]" />
-      <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 w-2.5 h-2.5 border-b border-r border-slate-300 dark:border-[#343C4A]" />
+      <span aria-hidden="true" className="pointer-events-none absolute top-4 left-4 w-2.5 h-2.5 border-t border-l border-slate-400/50 dark:border-white/20" />
+      <span aria-hidden="true" className="pointer-events-none absolute top-4 right-4 w-2.5 h-2.5 border-t border-r border-slate-400/50 dark:border-white/20" />
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-4 w-2.5 h-2.5 border-b border-l border-slate-400/50 dark:border-white/20" />
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 w-2.5 h-2.5 border-b border-r border-slate-400/50 dark:border-white/20" />
 
       {/* Quiet etched acoustic bars backdrop on wide screens */}
       <div
@@ -149,7 +149,7 @@ export const OwnerSignature: React.FC<OwnerSignatureProps> = ({ variant = 'showc
           <div
             key={i}
             style={{ height: `${h}%` }}
-            className={`w-[3px] rounded-t-[1px] ${
+            className={`w-[3px] rounded-t-full ${
               i === 9 ? 'bg-[#E5482E]' : 'bg-slate-900 dark:bg-white'
             }`}
           />
@@ -162,13 +162,13 @@ export const OwnerSignature: React.FC<OwnerSignatureProps> = ({ variant = 'showc
           <MonogramSeal />
 
           <div className="min-w-0">
-            <p className="text-xs font-medium tracking-wide text-[#C93B22] dark:text-[#F06449]">
+            <p className="text-xs font-medium tracking-wide text-[#C93B22] dark:text-[#FF7B63]">
               Owner &amp; creator
             </p>
             <h2 className="mt-0.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-[#F1F3F5] leading-tight">
               {OWNER_NAME}
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-[#949BA6]">
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-[#98A1B0]">
               ClipDeck Studio <span aria-hidden="true">·</span>{' '}
               <span className="font-mono-num text-slate-700 dark:text-[#C8CFD9] whitespace-nowrap">
                 <span className="hidden sm:inline">Instagram </span>
@@ -178,18 +178,18 @@ export const OwnerSignature: React.FC<OwnerSignatureProps> = ({ variant = 'showc
           </div>
         </div>
 
-        {/* Interactive Instagram Actions */}
+        {/* Interactive Instagram Pill Actions */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <a
             href={OWNER_INSTA_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-[#F1F3F5] text-white dark:text-[#0B0D10] hover:bg-[#E5482E] dark:hover:bg-[#E5482E] dark:hover:text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-200"
+            className="glass-ink-pill group inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-full hover:bg-[#E5482E] dark:hover:bg-[#E5482E] dark:hover:text-white text-sm font-semibold whitespace-nowrap shrink-0"
           >
             <InstagramMark className="w-4 h-4 shrink-0" />
             <span>{OWNER_INSTA_HANDLE}</span>
             <ArrowUpRight
-              className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               aria-hidden="true"
             />
           </a>
@@ -198,7 +198,7 @@ export const OwnerSignature: React.FC<OwnerSignatureProps> = ({ variant = 'showc
             type="button"
             onClick={handleCopy}
             aria-label={copied ? 'Instagram handle copied' : `Copy Instagram handle ${OWNER_INSTA_HANDLE}`}
-            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 dark:border-[#2E3542] text-slate-700 dark:text-[#D1D5DC] hover:bg-slate-100 dark:hover:bg-[#1B2029] text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="glass-pill-btn inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-full text-slate-700 dark:text-[#D5DAE2] text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? (
               <>

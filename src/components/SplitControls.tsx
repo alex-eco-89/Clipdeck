@@ -50,23 +50,30 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-[#252A33] bg-white dark:bg-[#13161B] p-4 space-y-4">
+    <div className="glass-panel rounded-[28px] p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Segmented mode control (interactive buttons) */}
+        {/* Sliding Liquid Glass Segmented Mode Pill */}
         <div
-          className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#0E1115] border border-slate-200 dark:border-[#222730]"
+          className="glass-track relative inline-grid grid-cols-2 items-center p-1 rounded-full"
           role="tablist"
           aria-label="Split mode"
         >
+          <span
+            aria-hidden="true"
+            className="glass-active-pill pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full"
+            style={{
+              transform: `translate3d(${settings.splitMode === 'smart' ? '100%' : '0%'}, 0, 0)`,
+            }}
+          />
           <button
             type="button"
             role="tab"
             aria-selected={settings.splitMode === 'fixed'}
             onClick={() => onUpdateSettings({ splitMode: 'fixed' })}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+            className={`relative z-10 px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer ${
               settings.splitMode === 'fixed'
-                ? 'bg-white dark:bg-[#1E232D] text-slate-900 dark:text-[#F1F3F5]'
-                : 'text-slate-600 dark:text-[#949BA6] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
+                ? 'text-slate-950 dark:text-white'
+                : 'text-slate-600 dark:text-[#98A1B0] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
             }`}
           >
             Fixed length
@@ -76,10 +83,10 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
             role="tab"
             aria-selected={settings.splitMode === 'smart'}
             onClick={() => onUpdateSettings({ splitMode: 'smart' })}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer ${
               settings.splitMode === 'smart'
-                ? 'bg-white dark:bg-[#1E232D] text-slate-900 dark:text-[#F1F3F5]'
-                : 'text-slate-600 dark:text-[#949BA6] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
+                ? 'text-slate-950 dark:text-white'
+                : 'text-slate-600 dark:text-[#98A1B0] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
@@ -90,7 +97,7 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
         <button
           type="button"
           onClick={onAddCustomClip}
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg border border-slate-200 dark:border-[#29303B] text-xs font-medium text-slate-700 dark:text-[#D1D5DC] hover:bg-slate-50 dark:hover:bg-[#1B2029] whitespace-nowrap shrink-0 cursor-pointer"
+          className="glass-pill-btn inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-xs font-semibold text-slate-700 dark:text-[#DCE1E8] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Add clip</span>
@@ -98,9 +105,9 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
       </div>
 
       {settings.splitMode === 'fixed' ? (
-        <div className="space-y-3">
+        <div key="fixed" className="animate-view-enter space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-[#949BA6] mr-1">Clip length:</span>
+            <span className="text-xs font-medium text-slate-600 dark:text-[#98A1B0] mr-1">Clip length:</span>
             {presets.map((p) => {
               const active = Math.abs(settings.defaultDurationSec - p.sec) < 0.5;
               return (
@@ -111,10 +118,10 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
                     onUpdateSettings({ defaultDurationSec: p.sec });
                     onApplySplit('fixed', p.sec);
                   }}
-                  className={`min-h-[40px] min-w-[52px] px-3 rounded-lg font-mono-num text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-10 min-w-[54px] px-4 rounded-full font-mono-num text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#E5482E] text-white'
-                      : 'bg-slate-100 dark:bg-[#1A1E26] text-slate-800 dark:text-[#D7DCE3] hover:bg-slate-200 dark:hover:bg-[#232833]'
+                      ? 'glass-accent-pill text-white'
+                      : 'glass-pill-btn text-slate-800 dark:text-[#DCE1E8]'
                   }`}
                 >
                   {p.label}
@@ -138,12 +145,12 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
                   if (e.key === 'Enter') handleApplyCustom();
                 }}
                 placeholder="e.g. 03:30"
-                className="w-24 min-h-[40px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2C3340] bg-white dark:bg-[#0E1115] font-mono-num text-xs text-slate-900 dark:text-[#F1F3F5] placeholder:text-slate-400 dark:placeholder:text-[#667080] focus:outline-none focus:border-[#E5482E]"
+                className="glass-input w-28 h-10 px-3.5 rounded-full font-mono-num text-xs text-slate-900 dark:text-[#F1F3F5] placeholder:text-slate-400 dark:placeholder:text-[#6B7586]"
               />
               <button
                 type="button"
                 onClick={handleApplyCustom}
-                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg bg-slate-900 dark:bg-[#F1F3F5] text-white dark:text-[#0B0D10] text-xs font-semibold whitespace-nowrap shrink-0 hover:opacity-90 cursor-pointer"
+                className="glass-ink-pill inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Scissors className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Split</span>
@@ -152,15 +159,15 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
           </div>
 
           {customError && (
-            <p className="text-xs text-red-600 dark:text-red-400" role="alert">
+            <p className="text-xs text-red-600 dark:text-red-400 px-1" role="alert">
               {customError}
             </p>
           )}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div key="smart" className="animate-view-enter space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-slate-600 dark:text-[#949BA6] max-w-md leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-[#98A1B0] max-w-md leading-relaxed">
               {isRealAudioWaveform
                 ? 'Places each cut at the quietest pause between your min and max range so speakers are not cut mid-sentence.'
                 : 'Audio waveform decode is skipped in Low-Memory Safe Mode for large files. Cuts fall back to clean target intervals.'}
@@ -168,16 +175,16 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
             <button
               type="button"
               onClick={() => onApplySplit('smart')}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#E5482E] hover:bg-[#D13F27] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="glass-accent-pill inline-flex items-center gap-1.5 h-11 px-5 rounded-full text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Find quiet cuts</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-2 gap-4 pt-1">
             <label className="block">
-              <span className="text-xs text-slate-600 dark:text-[#949BA6]">
+              <span className="text-xs font-medium text-slate-600 dark:text-[#98A1B0]">
                 Min length ({formatDurationCompact(isShortClip ? Math.min(10, settings.smartMinSec) : settings.smartMinSec)})
               </span>
               <input
@@ -193,12 +200,12 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
                     smartMaxSec: Math.max(val + (isShortClip ? 3 : 30), settings.smartMaxSec),
                   });
                 }}
-                className="studio-range w-full mt-2"
+                className="studio-range w-full mt-2.5"
               />
             </label>
 
             <label className="block">
-              <span className="text-xs text-slate-600 dark:text-[#949BA6]">
+              <span className="text-xs font-medium text-slate-600 dark:text-[#98A1B0]">
                 Max length ({formatDurationCompact(isShortClip ? Math.min(Math.max(18, settings.smartMaxSec), Math.ceil(duration * 0.85)) : settings.smartMaxSec)})
               </span>
               <input
@@ -214,34 +221,36 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
                     smartMinSec: Math.min(settings.smartMinSec, val - (isShortClip ? 3 : 30)),
                   });
                 }}
-                className="studio-range w-full mt-2"
+                className="studio-range w-full mt-2.5"
               />
             </label>
           </div>
         </div>
       )}
 
-      {/* Optional overlap lead-in row */}
-      <div className="pt-3 border-t border-slate-100 dark:border-[#1E232C] flex flex-wrap items-center gap-2">
-        <span className="text-xs text-slate-600 dark:text-[#949BA6] mr-1">Context overlap:</span>
-        {[0, 2, 3, 5].map((sec) => {
-          const active = settings.overlapSec === sec;
-          return (
-            <button
-              key={sec}
-              type="button"
-              onClick={() => onUpdateSettings({ overlapSec: sec })}
-              className={`min-h-[34px] px-2.5 rounded-md font-mono-num text-xs transition-colors cursor-pointer ${
-                active
-                  ? 'bg-slate-900 dark:bg-[#F1F3F5] text-white dark:text-[#0B0D10] font-semibold'
-                  : 'text-slate-600 dark:text-[#949BA6] hover:bg-slate-100 dark:hover:bg-[#1D222B]'
-              }`}
-            >
-              {sec === 0 ? 'Off' : `${sec}s`}
-            </button>
-          );
-        })}
-        <span className="text-[11px] text-slate-500 dark:text-[#7E8694] ml-auto hidden sm:inline">
+      {/* Optional overlap lead-in pill hotbar */}
+      <div className="pt-3.5 border-t border-black/[0.06] dark:border-white/[0.07] flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-slate-600 dark:text-[#98A1B0] mr-0.5">Context overlap:</span>
+        <div className="glass-track inline-flex items-center gap-1 p-1 rounded-full">
+          {[0, 2, 3, 5].map((sec) => {
+            const active = settings.overlapSec === sec;
+            return (
+              <button
+                key={sec}
+                type="button"
+                onClick={() => onUpdateSettings({ overlapSec: sec })}
+                className={`press-smooth h-8 px-3 rounded-full font-mono-num text-xs transition-all duration-200 cursor-pointer ${
+                  active
+                    ? 'glass-ink-pill font-semibold'
+                    : 'text-slate-600 dark:text-[#98A1B0] hover:bg-white/60 dark:hover:bg-white/[0.08]'
+                }`}
+              >
+                {sec === 0 ? 'Off' : `${sec}s`}
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-[11px] text-slate-500 dark:text-[#8690A0] ml-auto hidden sm:inline">
           Repeats last few seconds on the next clip
         </span>
       </div>

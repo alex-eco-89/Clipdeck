@@ -67,11 +67,11 @@ export const MediaStage: React.FC<MediaStageProps> = ({
     .join(' / ');
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-[#252A33] bg-white dark:bg-[#13161B] overflow-hidden">
+    <div className="glass-panel rounded-[28px] overflow-hidden">
       {/* Player Viewport */}
       <div
-        className={`relative bg-[#080A0D] w-full flex items-center justify-center ${
-          metadata.hasVideo ? 'aspect-video max-h-[380px]' : 'h-[195px] sm:h-[215px]'
+        className={`relative bg-[#07090D] w-full flex items-center justify-center overflow-hidden ${
+          metadata.hasVideo ? 'aspect-video max-h-[380px]' : 'h-[205px] sm:h-[225px]'
         }`}
       >
         <video
@@ -94,16 +94,27 @@ export const MediaStage: React.FC<MediaStageProps> = ({
             type="button"
             onClick={onTogglePlay}
             aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-            className="w-full h-full flex flex-col items-center justify-center gap-3 px-6 text-center cursor-pointer"
+            className="relative w-full h-full flex flex-col items-center justify-center gap-3.5 px-6 text-center cursor-pointer overflow-hidden"
           >
-            <div className="w-14 h-14 rounded-2xl bg-[#161A22] border border-[#262C37] flex items-center justify-center text-[#E5482E]">
+            {/* Subtle warm studio radial wash behind audio waveform deck */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(229,72,46,0.22)_0%,rgba(20,25,34,0)_60%)] transition-opacity duration-500 ${
+                isPlaying ? 'opacity-100 scale-105' : 'opacity-65 scale-100'
+              }`}
+            />
+            <div
+              className={`relative w-16 h-16 rounded-full bg-white/[0.08] backdrop-blur-xl border border-white/[0.16] flex items-center justify-center text-[#FF6B52] shadow-[0_8px_28px_-6px_rgba(229,72,46,0.45),inset_0_1px_0_rgba(255,255,255,0.24)] transition-transform duration-300 ${
+                isPlaying ? 'scale-105' : 'scale-100'
+              }`}
+            >
               <Headphones className="w-7 h-7" aria-hidden="true" />
             </div>
-            <div className="max-w-md">
-              <p className="font-display text-base sm:text-lg font-semibold text-[#F1F3F5] truncate">
+            <div className="relative max-w-md flex flex-col items-center">
+              <p className="font-display text-base sm:text-lg font-semibold text-[#F4F6F9] truncate max-w-[85vw]">
                 {metadata.fileName}
               </p>
-              <p className="mt-1 font-mono-num text-xl sm:text-2xl font-medium text-[#E5482E]">
+              <p className="mt-2 inline-flex items-center px-3.5 py-1 rounded-full bg-white/[0.07] border border-white/[0.14] backdrop-blur-md font-mono-num text-lg sm:text-xl font-medium text-[#FF7B63] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
                 {formatTimecode(currentTime, { showMillis: true })}
               </p>
             </div>
@@ -111,14 +122,14 @@ export const MediaStage: React.FC<MediaStageProps> = ({
         )}
       </div>
 
-      {/* Transport Bar */}
-      <div className="px-3 sm:px-4 py-3 border-t border-slate-200 dark:border-[#1E232C] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 sm:gap-2">
+      {/* Floating Glass Pill Transport Hotbar */}
+      <div className="px-3 sm:px-4 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="glass-track inline-flex items-center gap-1 p-1.5 rounded-full">
           <button
             type="button"
             onClick={() => onSeekRelative(-5)}
             aria-label="Back 5 seconds"
-            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-700 dark:text-[#D1D5DC] hover:bg-slate-100 dark:hover:bg-[#1D222B] transition-colors cursor-pointer"
+            className="press-smooth inline-flex items-center justify-center w-10 h-10 rounded-full text-slate-700 dark:text-[#D5DAE2] hover:bg-white/70 dark:hover:bg-white/[0.1] cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -127,7 +138,7 @@ export const MediaStage: React.FC<MediaStageProps> = ({
             type="button"
             onClick={onTogglePlay}
             aria-label={isPlaying ? 'Pause playback' : 'Play media'}
-            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#E5482E] hover:bg-[#D13F27] text-white transition-transform active:scale-95 cursor-pointer shrink-0"
+            className="glass-accent-pill inline-flex items-center justify-center w-11 h-11 rounded-full text-white cursor-pointer shrink-0"
           >
             {isPlaying ? (
               <Pause className="w-5 h-5 fill-current" aria-hidden="true" />
@@ -140,16 +151,18 @@ export const MediaStage: React.FC<MediaStageProps> = ({
             type="button"
             onClick={() => onSeekRelative(5)}
             aria-label="Forward 5 seconds"
-            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-700 dark:text-[#D1D5DC] hover:bg-slate-100 dark:hover:bg-[#1D222B] transition-colors cursor-pointer"
+            className="press-smooth inline-flex items-center justify-center w-10 h-10 rounded-full text-slate-700 dark:text-[#D5DAE2] hover:bg-white/70 dark:hover:bg-white/[0.1] cursor-pointer"
           >
             <RotateCw className="w-4 h-4" aria-hidden="true" />
           </button>
+
+          <div className="w-px h-5 bg-slate-900/10 dark:bg-white/10 mx-0.5" aria-hidden="true" />
 
           <button
             type="button"
             onClick={onCycleSpeed}
             aria-label={`Playback speed ${playbackRate}x, click to change`}
-            className="inline-flex items-center justify-center min-h-[40px] px-2.5 rounded-lg font-mono-num text-xs font-medium text-slate-700 dark:text-[#CBD2DC] hover:bg-slate-100 dark:hover:bg-[#1D222B] whitespace-nowrap shrink-0 cursor-pointer"
+            className="press-smooth inline-flex items-center justify-center h-9 px-3 rounded-full font-mono-num text-xs font-semibold text-slate-700 dark:text-[#D5DAE2] hover:bg-white/70 dark:hover:bg-white/[0.1] whitespace-nowrap shrink-0 cursor-pointer"
           >
             {playbackRate}×
           </button>
@@ -158,7 +171,7 @@ export const MediaStage: React.FC<MediaStageProps> = ({
             type="button"
             onClick={onToggleMute}
             aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
-            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-700 dark:text-[#D1D5DC] hover:bg-slate-100 dark:hover:bg-[#1D222B] transition-colors cursor-pointer"
+            className="press-smooth inline-flex items-center justify-center w-10 h-10 rounded-full text-slate-700 dark:text-[#D5DAE2] hover:bg-white/70 dark:hover:bg-white/[0.1] cursor-pointer"
           >
             {isMuted ? (
               <VolumeX className="w-4 h-4" aria-hidden="true" />
@@ -168,19 +181,19 @@ export const MediaStage: React.FC<MediaStageProps> = ({
           </button>
         </div>
 
-        {/* Precision cut markers */}
-        <div className="flex items-center gap-1.5">
+        {/* Precision cut marker pill hotbar */}
+        <div className="glass-track inline-flex items-center gap-1 p-1.5 rounded-full">
           <button
             type="button"
             onClick={onSetInPoint}
-            className="min-h-[40px] px-3 rounded-lg border border-slate-200 dark:border-[#29303B] text-xs font-medium text-slate-700 dark:text-[#D1D5DC] hover:bg-slate-100 dark:hover:bg-[#1D222B] whitespace-nowrap shrink-0 cursor-pointer"
+            className="glass-pill-btn h-9 px-3.5 rounded-full text-xs font-semibold text-slate-700 dark:text-[#DCE1E8] whitespace-nowrap shrink-0 cursor-pointer"
           >
             Set In
           </button>
           <button
             type="button"
             onClick={onSetOutPoint}
-            className="min-h-[40px] px-3 rounded-lg border border-slate-200 dark:border-[#29303B] text-xs font-medium text-slate-700 dark:text-[#D1D5DC] hover:bg-slate-100 dark:hover:bg-[#1D222B] whitespace-nowrap shrink-0 cursor-pointer"
+            className="glass-pill-btn h-9 px-3.5 rounded-full text-xs font-semibold text-slate-700 dark:text-[#DCE1E8] whitespace-nowrap shrink-0 cursor-pointer"
           >
             Set Out
           </button>
@@ -188,7 +201,7 @@ export const MediaStage: React.FC<MediaStageProps> = ({
             type="button"
             disabled={!canSplitAtPlayhead}
             onClick={onSplitAtPlayhead}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg bg-slate-900 dark:bg-[#F1F3F5] text-white dark:text-[#0B0D10] disabled:opacity-40 text-xs font-semibold whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
+            className="glass-ink-pill inline-flex items-center gap-1.5 h-9 px-4 rounded-full disabled:opacity-35 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Scissors className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Split</span>
@@ -196,8 +209,8 @@ export const MediaStage: React.FC<MediaStageProps> = ({
         </div>
       </div>
 
-      {/* Unboxed Metadata Readout (Zero-Pill Discipline) */}
-      <div className="px-4 py-2.5 border-t border-slate-100 dark:border-[#1B2028] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-[#949BA6]">
+      {/* Clean Metadata Strip */}
+      <div className="px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.07] bg-white/[0.28] dark:bg-white/[0.02] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-[#98A1B0]">
         <span className="font-semibold text-slate-900 dark:text-[#E7E9ED] truncate max-w-[260px]" title={metadata.fileName}>
           {metadata.fileName}
         </span>
