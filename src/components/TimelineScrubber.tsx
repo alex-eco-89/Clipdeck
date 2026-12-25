@@ -95,19 +95,19 @@ export const TimelineScrubber: React.FC<TimelineScrubberProps> = ({
           <span aria-hidden="true">·</span>
           <span className="font-mono-num">{segments.length} clip{segments.length === 1 ? '' : 's'}</span>
           {keyframes.length > 0 && (
-            <>
+            <span className="hidden sm:inline-flex items-center gap-2">
               <span aria-hidden="true">·</span>
-              <span className="font-mono-num hidden sm:inline">{keyframes.length} keyframes indexed</span>
-            </>
+              <span className="font-mono-num">{keyframes.length} keyframes</span>
+            </span>
           )}
           {!isRealAudioWaveform && (
-            <>
+            <span className="hidden sm:inline-flex items-center gap-2">
               <span aria-hidden="true">·</span>
-              <span className="hidden sm:inline">Low-memory preview</span>
-            </>
+              <span>Low-memory preview</span>
+            </span>
           )}
         </div>
-        <span className="glass-track px-3 py-1 rounded-full font-mono-num text-xs font-semibold text-slate-900 dark:text-[#F1F3F5]">
+        <span className="glass-track px-3 py-1 rounded-full font-mono-num text-xs font-semibold text-slate-900 dark:text-[#F1F3F5] whitespace-nowrap">
           {formatTimecode(currentTime, { showMillis: true })} / {formatTimecode(duration)}
         </span>
       </div>
@@ -130,7 +130,7 @@ export const TimelineScrubber: React.FC<TimelineScrubberProps> = ({
                 style={{ left: `${left}%`, width: `${width}%` }}
                 className={`press-smooth absolute top-0 bottom-0 rounded-full border text-[11px] font-mono-num font-semibold px-2.5 truncate text-left cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-b from-[#EE5A3F] to-[#DC3E24] border-white/30 text-white z-10 shadow-[0_4px_14px_-3px_rgba(229,72,46,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                    ? 'glass-accent-pill border-white/30 text-white z-10'
                     : isSaved
                       ? 'bg-[#1F8A5B]/20 border-[#1F8A5B]/45 text-[#176844] dark:text-[#6EE7B7] backdrop-blur-md'
                       : idx % 2 === 0
@@ -164,7 +164,7 @@ export const TimelineScrubber: React.FC<TimelineScrubberProps> = ({
             const width = clamp(((active.end - active.start) / safeDur) * 100, 0, 100 - left);
             return (
               <div
-                className="absolute inset-y-0 bg-[#E5482E]/12 pointer-events-none transition-[left,width] duration-200 ease-out"
+                className="bg-accent-soft absolute inset-y-0 pointer-events-none transition-[left,width] duration-200 ease-out"
                 style={{ left: `${left}%`, width: `${width}%` }}
               />
             );
@@ -204,8 +204,8 @@ export const TimelineScrubber: React.FC<TimelineScrubberProps> = ({
           >
             <defs>
               <linearGradient id="clipdeck-wave-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FF7A5E" />
-                <stop offset="100%" stopColor="#E5482E" />
+                <stop offset="0%" style={{ stopColor: 'var(--accent-top)' }} />
+                <stop offset="100%" style={{ stopColor: 'var(--accent-bot)' }} />
               </linearGradient>
             </defs>
             {barHeights.map((heightPct, i) => {
@@ -256,8 +256,20 @@ export const TimelineScrubber: React.FC<TimelineScrubberProps> = ({
             style={{ transform: `translate3d(${playheadPct}%, 0, 0)` }}
             className="absolute inset-0 will-change-transform"
           >
-            <div className="relative h-full w-[2px] -ml-[1px] bg-[#E5482E] rounded-full shadow-[0_0_10px_rgba(229,72,46,0.7)]">
-              <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-gradient-to-b from-[#FF7B61] to-[#DC3E24] border-2 border-white shadow-[0_2px_8px_rgba(229,72,46,0.65)]" />
+            <div
+              className="relative h-full w-[2px] -ml-[1px] rounded-full"
+              style={{
+                background: 'var(--accent)',
+                boxShadow: '0 0 10px var(--accent-glow)',
+              }}
+            >
+              <div
+                className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full border-2 border-white"
+                style={{
+                  background: 'linear-gradient(180deg, var(--accent-top) 0%, var(--accent-bot) 100%)',
+                  boxShadow: '0 2px 8px var(--accent-glow)',
+                }}
+              />
             </div>
           </div>
         </div>

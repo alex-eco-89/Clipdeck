@@ -34,11 +34,24 @@ import {
 } from './utils/mediaEngine';
 import { createDemoPodcastFile } from './utils/demoGenerator';
 import {
+  clearAllLocalData,
+  DEFAULT_EXPORT_SETTINGS,
   loadDraftByFingerprint,
   loadExportSettings,
   saveExportSettings,
   saveProjectDraft,
 } from './utils/storage';
+import {
+  buildChaptersText,
+  buildCsvCueSheet,
+  buildProjectPlanJson,
+  buildSafeExportName,
+  canShareFile,
+  copyTextSafely,
+  parseImportedProjectPlan,
+  shareExportedFile,
+} from './utils/exportTools';
+import { stripUnsafeChars, validateMediaFile } from './utils/security';
 import { formatFileSize, formatTimecode, stripExtension } from './utils/timecode';
 import { useWakeLock } from './hooks/useWakeLock';
 import { EmptyWorkspace } from './components/EmptyWorkspace';
@@ -50,8 +63,10 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { OwnerSignature } from './components/OwnerSignature';
+import { ShortcutsModal } from './components/ShortcutsModal';
 
-const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 2];
+const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+const MAX_SHARE_CACHE_BYTES = 120 * 1024 * 1024; // 120 MB safe cap for in-memory share blob
 
 interface ToastState {
   message: string;
@@ -77,12 +92,15 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [isLoopingClip, setIsLoopingClip] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
 
   const [isBatchExporting, setIsBatchExporting] = useState(false);
   const [batchLabel, setBatchLabel] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [showLargeFileNotice, setShowLargeFileNotice] = useState(true);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [shareableSegmentId, setShareableSegmentId] = useState<string | null>(null);
 
   const mediaRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -91,10 +109,11 @@ export default function App() {
   const stopBatchRef = useRef(false);
   const kfAbortRef = useRef<AbortController | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const lastSavedClipRef = useRef<{ id: string; blob: Blob; filename: string; mimeType: string } | null>(null);
 
   const wakeLock = useWakeLock();
 
-  // Sync theme class and mobile browser status bar color
+  // Sync theme mode, OS accent palette, and mobile browser status bar color
   useEffect(() => {
     const root = document.documentElement;
     if (settings.theme === 'dark') {
@@ -102,6 +121,7 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+    root.dataset.palette = settings.palette;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', settings.theme === 'dark' ? '#080A0E' : '#EEF1F6');
@@ -121,6 +141,7 @@ export default function App() {
     return () => {
       kfAbortRef.current?.abort();
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      lastSavedClipRef.current = null;
     };
   }, []);
 
@@ -151,6 +172,12 @@ export default function App() {
 
   const handleLoadFile = useCallback(
     async (file: File) => {
+      const check = validateMediaFile(file);
+      if (!check.ok) {
+        setLoadError(check.reason);
+        return;
+      }
+
       if (isBatchExporting) {
         stopBatchRef.current = true;
         await cancelCurrentExportRef.current?.();
@@ -161,6 +188,9 @@ export default function App() {
       setLoadError(null);
       setShowLargeFileNotice(true);
       setIsPlaying(false);
+      setIsLoopingClip(false);
+      setShareableSegmentId(null);
+      lastSavedClipRef.current = null;
       previewStopAtRef.current = null;
       setCurrentTime(0);
 
@@ -443,8 +473,12 @@ export default function App() {
   }, [metadata, currentTime, settings.defaultDurationSec, segments, showToast]);
 
   const exportOneSegment = useCallback(
-    async (seg: ClipSegment, totalCount: number): Promise<boolean> => {
-      if (!sourceFile || !metadata) return false;
+    async (
+      seg: ClipSegment,
+      totalCount: number,
+      usedFilenames?: Set<string>
+    ): Promise<{ ok: boolean; byteSize: number; elapsedMs: number; filename: string } | null> => {
+      if (!sourceFile || !metadata) return null;
 
       setSegments((prev) =>
         prev.map((s) =>
@@ -468,10 +502,24 @@ export default function App() {
             onConversionReady: (cancelFn) => {
               cancelCurrentExportRef.current = cancelFn;
             },
+            usedFilenames,
           }
         );
 
         triggerDeviceDownload(result.blob, result.filename);
+
+        if (result.byteSize <= MAX_SHARE_CACHE_BYTES && canShareFile(result.blob, result.filename, result.mimeType)) {
+          lastSavedClipRef.current = {
+            id: seg.id,
+            blob: result.blob,
+            filename: result.filename,
+            mimeType: result.mimeType,
+          };
+          setShareableSegmentId(seg.id);
+        } else if (lastSavedClipRef.current?.id === seg.id) {
+          lastSavedClipRef.current = null;
+          setShareableSegmentId(null);
+        }
 
         setSegments((prev) =>
           prev.map((s) =>
@@ -489,7 +537,12 @@ export default function App() {
               : s
           )
         );
-        return true;
+        return {
+          ok: true,
+          byteSize: result.byteSize,
+          elapsedMs: result.elapsedMs,
+          filename: result.filename,
+        };
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Export failed.';
         const wasCanceled = msg.toLowerCase().includes('cancel');
@@ -508,7 +561,7 @@ export default function App() {
         if (!wasCanceled) {
           showToast(msg);
         }
-        return false;
+        return null;
       } finally {
         cancelCurrentExportRef.current = null;
       }
@@ -520,15 +573,31 @@ export default function App() {
     async (seg: ClipSegment) => {
       if (settings.keepAwake) await wakeLock.request();
       try {
-        const ok = await exportOneSegment(seg, segments.length);
-        if (ok) {
-          showToast(`Saved ${seg.title} losslessly.`);
+        const res = await exportOneSegment(seg, segments.length);
+        if (res?.ok) {
+          const secs = (res.elapsedMs / 1000).toFixed(1);
+          showToast(`Saved ${seg.title} (${formatFileSize(res.byteSize)}) in ${secs}s.`);
         }
       } finally {
         if (settings.keepAwake) await wakeLock.release();
       }
     },
     [exportOneSegment, segments.length, settings.keepAwake, wakeLock, showToast]
+  );
+
+  const handleShareSegment = useCallback(
+    async (seg: ClipSegment) => {
+      const cached = lastSavedClipRef.current;
+      if (!cached || cached.id !== seg.id) {
+        showToast('Export this clip again to share it directly.');
+        return;
+      }
+      const shared = await shareExportedFile(cached.blob, cached.filename, cached.mimeType);
+      if (shared) {
+        showToast(`Shared ${seg.title}.`);
+      }
+    },
+    [showToast]
   );
 
   const handleExportBatch = useCallback(async () => {
@@ -545,18 +614,23 @@ export default function App() {
 
     if (settings.keepAwake) await wakeLock.request();
 
+    const usedFilenames = new Set<string>();
     let saved = 0;
+    let totalBytes = 0;
     try {
       for (let i = 0; i < queue.length; i++) {
         if (stopBatchRef.current) break;
         const target = queue[i];
         setBatchLabel(`Exporting ${i + 1} of ${queue.length}: ${target.title}`);
-        const ok = await exportOneSegment(target, segments.length);
-        if (ok) saved++;
+        const res = await exportOneSegment(target, segments.length, usedFilenames);
+        if (res?.ok) {
+          saved++;
+          totalBytes += res.byteSize;
+        }
 
         // Pause gently between downloads so Android Chrome doesn't throttle or drop files
         if (i < queue.length - 1 && !stopBatchRef.current && settings.batchDelayMs > 0) {
-          await new Promise((res) => setTimeout(res, settings.batchDelayMs));
+          await new Promise((r) => setTimeout(r, settings.batchDelayMs));
         }
       }
 
@@ -566,7 +640,7 @@ export default function App() {
         );
         showToast(`Stopped batch. Saved ${saved} of ${queue.length}.`);
       } else {
-        showToast(`Done — saved ${saved} of ${queue.length} lossless clips.`);
+        showToast(`Saved ${saved} clip${saved === 1 ? '' : 's'} (${formatFileSize(totalBytes)}).`);
       }
     } finally {
       setIsBatchExporting(false);
@@ -580,30 +654,131 @@ export default function App() {
     await cancelCurrentExportRef.current?.();
   }, []);
 
-  // Desktop keyboard shortcuts (Space, S, Left/Right)
+  const handleCopyChapters = useCallback(async () => {
+    if (!metadata || segments.length === 0) return;
+    const text = buildChaptersText(segments, metadata.duration);
+    const ok = await copyTextSafely(text);
+    showToast(ok ? `Copied ${segments.length} chapter timestamps.` : 'Could not copy chapters to clipboard.');
+  }, [metadata, segments, showToast]);
+
+  const handleDownloadCsv = useCallback(() => {
+    if (!metadata || segments.length === 0) return;
+    const csv = buildCsvCueSheet(segments);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    triggerDeviceDownload(blob, buildSafeExportName(metadata.baseName, 'cue_sheet', '.csv'));
+    showToast('Downloaded CSV cue sheet.');
+  }, [metadata, segments, showToast]);
+
+  const handleExportPlan = useCallback(() => {
+    if (!metadata || segments.length === 0) return;
+    const json = buildProjectPlanJson(metadata, segments);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    triggerDeviceDownload(blob, buildSafeExportName(metadata.baseName, 'clipdeck_plan', '.json'));
+    showToast('Saved portable cut plan (.json).');
+  }, [metadata, segments, showToast]);
+
+  const handleImportPlan = useCallback(
+    async (file: File) => {
+      if (!metadata) return;
+      try {
+        const prev = segments;
+        const { segments: imported, warning } = await parseImportedProjectPlan(file, metadata.duration);
+        setSegments(imported);
+        setActiveSegmentId(imported[0]?.id ?? null);
+        showToast(
+          warning
+            ? `Loaded ${imported.length} clips. ${warning}`
+            : `Loaded ${imported.length} clips from plan.`,
+          prev
+        );
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to import project plan.');
+      }
+    },
+    [metadata, segments, showToast]
+  );
+
+  const handleClearLocalData = useCallback(() => {
+    clearAllLocalData();
+    setSettings({ ...DEFAULT_EXPORT_SETTINGS });
+    showToast('Cleared all local drafts and reset settings.');
+  }, [showToast]);
+
+  // Pro desktop keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!metadata) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-      if (e.code === 'Space') {
+      if (e.key === '?' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setShowShortcuts((open) => !open);
+        return;
+      }
+      if (e.key === 'Escape' && showShortcuts) {
+        setShowShortcuts(false);
+        return;
+      }
+      if (!metadata) return;
+
+      const key = e.key.toLowerCase();
+      if (e.code === 'Space' || key === 'k') {
         e.preventDefault();
         togglePlay();
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        seekTo(currentTime - 5);
+        seekTo(currentTime - (e.shiftKey ? 15 : 5));
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        seekTo(currentTime + 5);
-      } else if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey) {
+        seekTo(currentTime + (e.shiftKey ? 15 : 5));
+      } else if (key === 'j' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        seekTo(currentTime - 10);
+      } else if (key === 'l' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        seekTo(currentTime + 10);
+      } else if (key === 's' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         handleSplitAtPlayhead();
+      } else if (key === 'i' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        handleSetInPoint();
+      } else if (key === 'o' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        handleSetOutPoint();
+      } else if (key === 'r' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setIsLoopingClip((v) => !v);
+      } else if (key === 'm' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setIsMuted((m) => !m);
+      } else if (e.key === '[' && segments.length > 0) {
+        e.preventDefault();
+        const idx = Math.max(0, segments.findIndex((s) => s.id === activeSegmentId) - 1);
+        setActiveSegmentId(segments[idx].id);
+        seekTo(segments[idx].start);
+      } else if (e.key === ']' && segments.length > 0) {
+        e.preventDefault();
+        const cur = segments.findIndex((s) => s.id === activeSegmentId);
+        const idx = Math.min(segments.length - 1, cur < 0 ? 0 : cur + 1);
+        setActiveSegmentId(segments[idx].id);
+        seekTo(segments[idx].start);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [metadata, togglePlay, seekTo, currentTime, handleSplitAtPlayhead]);
+  }, [
+    metadata,
+    showShortcuts,
+    togglePlay,
+    seekTo,
+    currentTime,
+    handleSplitAtPlayhead,
+    handleSetInPoint,
+    handleSetOutPoint,
+    segments,
+    activeSegmentId,
+  ]);
 
   const handleDeleteSegment = useCallback(
     (id: string) => {
@@ -611,9 +786,13 @@ export default function App() {
       const next = reindexSegments(prev.filter((s) => s.id !== id));
       setSegments(next);
       if (activeSegmentId === id) setActiveSegmentId(next[0]?.id ?? null);
+      if (shareableSegmentId === id) {
+        lastSavedClipRef.current = null;
+        setShareableSegmentId(null);
+      }
       showToast('Clip removed.', prev);
     },
-    [segments, activeSegmentId, showToast]
+    [segments, activeSegmentId, shareableSegmentId, showToast]
   );
 
   const handleMergeNext = useCallback(
@@ -633,11 +812,31 @@ export default function App() {
     setSegments((prev) => prev.map((s) => ({ ...s, selected: !allSelected })));
   }, [segments]);
 
+  const handleSelectUnsaved = useCallback(() => {
+    setSegments((prev) => prev.map((s) => ({ ...s, selected: s.status !== 'saved' })));
+    showToast('Selected only unsaved clips.');
+  }, [showToast]);
+
+  const handleUpdateNote = useCallback((id: string, note: string) => {
+    const clean = stripUnsafeChars(note, 400);
+    setSegments((prev) => prev.map((s) => (s.id === id ? { ...s, note: clean } : s)));
+  }, []);
+
   const handleMediaTimeUpdate = () => {
     const el = mediaRef.current;
     if (!el) return;
     const t = el.currentTime;
     setCurrentTime(t);
+
+    if (isLoopingClip && activeSegmentId) {
+      const active = segments.find((s) => s.id === activeSegmentId);
+      if (active && t >= active.end - 0.05) {
+        el.currentTime = active.start;
+        setCurrentTime(active.start);
+        return;
+      }
+    }
+
     if (previewStopAtRef.current != null && t >= previewStopAtRef.current) {
       el.pause();
       previewStopAtRef.current = null;
@@ -686,7 +885,7 @@ export default function App() {
           >
             <span
               aria-hidden="true"
-              className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#FF6E54] to-[#D93D23] shadow-[0_0_10px_rgba(229,72,46,0.55)]"
+              className="accent-dot w-2.5 h-2.5 rounded-full"
             />
             <span>ClipDeck</span>
           </button>
@@ -754,6 +953,8 @@ export default function App() {
               settings={settings}
               metadata={metadata}
               onUpdateSettings={updateSettings}
+              onClearLocalData={handleClearLocalData}
+              onOpenShortcuts={() => setShowShortcuts(true)}
             />
           </main>
         ) : !metadata || !mediaUrl ? (
@@ -802,12 +1003,14 @@ export default function App() {
                   mediaRef={mediaRef}
                   isPlaying={isPlaying}
                   isMuted={isMuted}
+                  isLoopingClip={isLoopingClip}
                   currentTime={currentTime}
                   playbackRate={playbackRate}
                   canSplitAtPlayhead={canSplitAtPlayhead}
                   onTogglePlay={togglePlay}
                   onSeekRelative={(d) => seekTo(currentTime + d)}
                   onToggleMute={() => setIsMuted((m) => !m)}
+                  onToggleLoop={() => setIsLoopingClip((v) => !v)}
                   onCycleSpeed={handleCycleSpeed}
                   onSplitAtPlayhead={handleSplitAtPlayhead}
                   onSetInPoint={handleSetInPoint}
@@ -856,6 +1059,7 @@ export default function App() {
                   currentTime={currentTime}
                   isBatchExporting={isBatchExporting}
                   batchLabel={batchLabel}
+                  shareableSegmentId={shareableSegmentId}
                   onSelectSegment={(seg) => setActiveSegmentId(seg.id)}
                   onPreviewSegment={handlePreviewSegment}
                   onToggleSelect={(id) =>
@@ -864,9 +1068,11 @@ export default function App() {
                     )
                   }
                   onToggleSelectAll={handleToggleSelectAll}
+                  onSelectUnsaved={handleSelectUnsaved}
                   onRenameSegment={(id, title) =>
                     setSegments((prev) => prev.map((s) => (s.id === id ? { ...s, title } : s)))
                   }
+                  onUpdateNote={handleUpdateNote}
                   onUpdateBounds={(id, start, end) =>
                     setSegments((prev) =>
                       updateSegmentBounds(prev, id, start, end, metadata.duration)
@@ -875,11 +1081,16 @@ export default function App() {
                   onMergeNext={handleMergeNext}
                   onDeleteSegment={handleDeleteSegment}
                   onExportSingle={handleExportSingle}
+                  onShareSegment={handleShareSegment}
                   onCancelCurrentExport={() => {
                     cancelCurrentExportRef.current?.();
                   }}
                   onExportBatch={handleExportBatch}
                   onStopBatch={handleStopBatch}
+                  onCopyChapters={handleCopyChapters}
+                  onDownloadCsv={handleDownloadCsv}
+                  onExportPlan={handleExportPlan}
+                  onImportPlan={handleImportPlan}
                 />
               </div>
             </div>
@@ -910,7 +1121,7 @@ export default function App() {
               onClick={() => setActiveTab('cut')}
               className={`relative z-10 press-smooth flex flex-col items-center justify-center h-full rounded-full transition-colors duration-200 cursor-pointer ${
                 activeTab === 'cut'
-                  ? 'text-[#E5482E]'
+                  ? 'text-accent'
                   : 'text-slate-600 dark:text-[#98A1B0]'
               }`}
             >
@@ -923,7 +1134,7 @@ export default function App() {
               onClick={() => setActiveTab('clips')}
               className={`relative z-10 press-smooth flex flex-col items-center justify-center h-full rounded-full transition-colors duration-200 cursor-pointer ${
                 activeTab === 'clips'
-                  ? 'text-[#E5482E]'
+                  ? 'text-accent'
                   : 'text-slate-600 dark:text-[#98A1B0]'
               }`}
             >
@@ -938,7 +1149,7 @@ export default function App() {
               onClick={() => setActiveTab('settings')}
               className={`relative z-10 press-smooth flex flex-col items-center justify-center h-full rounded-full transition-colors duration-200 cursor-pointer ${
                 activeTab === 'settings'
-                  ? 'text-[#E5482E]'
+                  ? 'text-accent'
                   : 'text-slate-600 dark:text-[#98A1B0]'
               }`}
             >
@@ -949,36 +1160,39 @@ export default function App() {
         </div>
       )}
 
-      {/* Non-blocking liquid glass feedback toast pill with Undo */}
+      {/* Bulletproof centered liquid glass feedback toast pill with Undo */}
       {toast && (
-        <div
-          role="status"
-          className="animate-toast-in glass-hotbar fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] inline-flex items-center gap-3 rounded-full text-slate-900 dark:text-[#F1F3F5] pl-4 pr-2.5 py-2 text-xs font-medium"
-        >
-          <span className="truncate">{toast.message}</span>
-          {toast.undoSegments && (
+        <div className="fixed inset-x-4 bottom-[86px] lg:bottom-6 z-50 flex justify-center pointer-events-none">
+          <div
+            role="status"
+            className="pointer-events-auto animate-toast-in glass-hotbar max-w-full inline-flex items-center gap-2.5 rounded-full text-slate-900 dark:text-[#F1F3F5] pl-4 pr-2.5 py-2 text-xs font-medium"
+          >
+            <span className="truncate">{toast.message}</span>
+            {toast.undoSegments && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSegments(toast.undoSegments!);
+                  setToast(null);
+                }}
+                className="glass-accent-pill px-3 py-1 rounded-full text-[11px] font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Undo
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                setSegments(toast.undoSegments!);
-                setToast(null);
-              }}
-              className="glass-accent-pill px-3 py-1 rounded-full text-[11px] font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setToast(null)}
+              aria-label="Dismiss notification"
+              className="press-smooth p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 opacity-75 hover:opacity-100 shrink-0 cursor-pointer"
             >
-              Undo
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            aria-label="Dismiss notification"
-            className="press-smooth p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 opacity-75 hover:opacity-100 shrink-0 cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          </div>
         </div>
       )}
 
+      <ShortcutsModal open={showShortcuts} onClose={() => setShowShortcuts(false)} />
       <OfflineIndicator />
     </div>
   );

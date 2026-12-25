@@ -42,16 +42,16 @@ const MonogramSeal: React.FC = () => (
         strokeWidth="1"
         fill="none"
       />
-      {/* Vermilion active registration arc (top-right quadrant) */}
+      {/* Dynamic active registration arc (top-right quadrant) */}
       <path
         d="M 40 3 A 37 37 0 0 1 77 40"
-        stroke="#E5482E"
+        style={{ stroke: 'var(--accent)' }}
         strokeWidth="2"
         strokeLinecap="round"
         fill="none"
       />
       {/* Subtle compass/frame ticks */}
-      <line x1="40" y1="0" x2="40" y2="6" stroke="#E5482E" strokeWidth="1.5" />
+      <line x1="40" y1="0" x2="40" y2="6" style={{ stroke: 'var(--accent)' }} strokeWidth="1.5" />
       <line x1="40" y1="74" x2="40" y2="80" className="stroke-slate-400 dark:stroke-[#475061]" strokeWidth="1" />
       <line x1="0" y1="40" x2="6" y2="40" className="stroke-slate-400 dark:stroke-[#475061]" strokeWidth="1" />
       <line x1="74" y1="40" x2="80" y2="40" className="stroke-slate-400 dark:stroke-[#475061]" strokeWidth="1" />
@@ -131,7 +131,10 @@ export const OwnerSignature: React.FC<OwnerSignatureProps> = ({ variant = 'showc
       {/* Delicate ambient studio key-light (subtle, zero neon glow) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(229,72,46,0.12)_0%,transparent_68%)] dark:bg-[radial-gradient(circle,rgba(229,72,46,0.16)_0%,transparent_68%)]"
+        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full"
+        style={{
+          background: 'radial-gradient(circle, var(--ambient-a) 0%, transparent 68%)',
+        }}
       />
 
       {/* Precision hairline corner crop marks */}
@@ -148,9 +151,12 @@ export const OwnerSignature: React.FC<OwnerSignatureProps> = ({ variant = 'showc
         {rulerBars.map((h, i) => (
           <div
             key={i}
-            style={{ height: `${h}%` }}
+            style={{
+              height: `${h}%`,
+              backgroundColor: i === 9 ? 'var(--accent)' : undefined,
+            }}
             className={`w-[3px] rounded-t-full ${
-              i === 9 ? 'bg-[#E5482E]' : 'bg-slate-900 dark:bg-white'
+              i === 9 ? '' : 'bg-slate-900 dark:bg-white'
             }`}
           />
         ))}
@@ -162,7 +168,7 @@ export const OwnerSignature: React.FC<OwnerSignatureProps> = ({ variant = 'showc
           <MonogramSeal />
 
           <div className="min-w-0">
-            <p className="text-xs font-medium tracking-wide text-[#C93B22] dark:text-[#FF7B63]">
+            <p className="text-xs font-medium tracking-wide text-accent">
               Owner &amp; creator
             </p>
             <h2 className="mt-0.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-[#F1F3F5] leading-tight">

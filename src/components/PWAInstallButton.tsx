@@ -47,7 +47,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
             <div className="w-10 h-1.5 rounded-full bg-slate-400/50 dark:bg-white/25 mx-auto mb-4 sm:hidden" aria-hidden="true" />
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#E5482E]/15 border border-[#E5482E]/25 text-[#E5482E] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-accent-soft border border-accent-soft text-accent flex items-center justify-center shrink-0">
                   <Smartphone className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>

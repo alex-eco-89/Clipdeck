@@ -51,10 +51,10 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
 
   return (
     <div className="glass-panel rounded-[28px] p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         {/* Sliding Liquid Glass Segmented Mode Pill */}
         <div
-          className="glass-track relative inline-grid grid-cols-2 items-center p-1 rounded-full"
+          className="glass-track relative inline-grid grid-cols-2 items-center p-1 rounded-full shrink-0"
           role="tablist"
           aria-label="Split mode"
         >
@@ -70,7 +70,7 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
             role="tab"
             aria-selected={settings.splitMode === 'fixed'}
             onClick={() => onUpdateSettings({ splitMode: 'fixed' })}
-            className={`relative z-10 px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+            className={`relative z-10 px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer ${
               settings.splitMode === 'fixed'
                 ? 'text-slate-950 dark:text-white'
                 : 'text-slate-600 dark:text-[#98A1B0] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
@@ -83,21 +83,22 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
             role="tab"
             aria-selected={settings.splitMode === 'smart'}
             onClick={() => onUpdateSettings({ splitMode: 'smart' })}
-            className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+            className={`relative z-10 inline-flex items-center justify-center gap-1 px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer ${
               settings.splitMode === 'smart'
                 ? 'text-slate-950 dark:text-white'
                 : 'text-slate-600 dark:text-[#98A1B0] hover:text-slate-900 dark:hover:text-[#E7E9ED]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Smart pause</span>
+            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Smart</span>
+            <span className="hidden sm:inline">pause</span>
           </button>
         </div>
 
         <button
           type="button"
           onClick={onAddCustomClip}
-          className="glass-pill-btn inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-xs font-semibold text-slate-700 dark:text-[#DCE1E8] whitespace-nowrap shrink-0 cursor-pointer"
+          className="glass-pill-btn inline-flex items-center gap-1.5 h-9 sm:h-10 px-3.5 sm:px-4 rounded-full text-xs font-semibold text-slate-700 dark:text-[#DCE1E8] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Add clip</span>
@@ -107,29 +108,31 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
       {settings.splitMode === 'fixed' ? (
         <div key="fixed" className="animate-view-enter space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-[#98A1B0] mr-1">Clip length:</span>
-            {presets.map((p) => {
-              const active = Math.abs(settings.defaultDurationSec - p.sec) < 0.5;
-              return (
-                <button
-                  key={p.sec}
-                  type="button"
-                  onClick={() => {
-                    onUpdateSettings({ defaultDurationSec: p.sec });
-                    onApplySplit('fixed', p.sec);
-                  }}
-                  className={`h-10 min-w-[54px] px-4 rounded-full font-mono-num text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'glass-accent-pill text-white'
-                      : 'glass-pill-btn text-slate-800 dark:text-[#DCE1E8]'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
+            <span className="text-xs font-medium text-slate-600 dark:text-[#98A1B0] mr-0.5">Clip length:</span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {presets.map((p) => {
+                const active = Math.abs(settings.defaultDurationSec - p.sec) < 0.5;
+                return (
+                  <button
+                    key={p.sec}
+                    type="button"
+                    onClick={() => {
+                      onUpdateSettings({ defaultDurationSec: p.sec });
+                      onApplySplit('fixed', p.sec);
+                    }}
+                    className={`h-9 sm:h-10 min-w-[50px] sm:min-w-[54px] px-3.5 sm:px-4 rounded-full font-mono-num text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? 'glass-accent-pill text-white'
+                        : 'glass-pill-btn text-slate-800 dark:text-[#DCE1E8]'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
 
-            <div className="flex items-center gap-1.5 ml-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto pt-1 sm:pt-0">
               <label htmlFor="custom-length-input" className="sr-only">
                 Custom segment length in MM:SS or seconds
               </label>
@@ -144,13 +147,13 @@ export const SplitControls: React.FC<SplitControlsProps> = ({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleApplyCustom();
                 }}
-                placeholder="e.g. 03:30"
-                className="glass-input w-28 h-10 px-3.5 rounded-full font-mono-num text-xs text-slate-900 dark:text-[#F1F3F5] placeholder:text-slate-400 dark:placeholder:text-[#6B7586]"
+                placeholder="Custom (e.g. 03:30)"
+                className="glass-input flex-1 sm:flex-none sm:w-32 h-10 px-3.5 rounded-full font-mono-num text-xs text-slate-900 dark:text-[#F1F3F5] placeholder:text-slate-400 dark:placeholder:text-[#6B7586]"
               />
               <button
                 type="button"
                 onClick={handleApplyCustom}
-                className="glass-ink-pill inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className="glass-ink-pill inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Scissors className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Split</span>

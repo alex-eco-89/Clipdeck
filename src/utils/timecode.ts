@@ -144,13 +144,18 @@ export function getExtension(fileName: string): string {
   return fileName.slice(dot).toLowerCase();
 }
 
+const WINDOWS_RESERVED_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
 export function sanitizeFilename(name: string): string {
-  return name
-    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '')
+  const cleaned = name
+    .replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+    .replace(/[<>:"/\\|?*]/g, '')
+    .replace(/\.\.+/g, '.')
     .replace(/\s+/g, '_')
     .replace(/_+/g, '_')
     .replace(/^[_.-]+|[_.-]+$/g, '')
     .slice(0, 120) || 'clip';
+  return WINDOWS_RESERVED_NAMES.test(cleaned) ? `clip_${cleaned}` : cleaned;
 }
 
 export function buildSegmentFilename(
@@ -167,7 +172,8 @@ export function buildSegmentFilename(
 ): string {
   const padLen = Math.max(2, String(params.totalCount).length);
   const partNum = String(params.index).padStart(padLen, '0');
-  const ext = params.extension.startsWith('.') ? params.extension : `.${params.extension}`;
+  const rawExt = (params.extension || '.mp4').toLowerCase().replace(/[^a-z0-9.]/g, '');
+  const ext = rawExt.startsWith('.') ? rawExt : `.${rawExt || 'mp4'}`;
 
   const raw = (template || '{title}_part{part}')
     .replace(/\{title\}/g, params.baseName)
@@ -179,4 +185,25 @@ export function buildSegmentFilename(
     .replace(/\{dur\}/g, formatFilenameTime(params.end - params.start));
 
   return `${sanitizeFilename(raw)}${ext}`;
+}
+
+/**
+ * Ensures unique filenames within a batch export so browsers never overwrite duplicates.
+ */
+export function ensureUniqueFilename(candidate: string, used: Set<string>): string {
+  const lower = candidate.toLowerCase();
+  if (!used.has(lower)) {
+    used.add(lower);
+    return candidate;
+  }
+  const dot = candidate.lastIndexOf('.');
+  const stem = dot > 0 ? candidate.slice(0, dot) : candidate;
+  const ext = dot > 0 ? candidate.slice(dot) : '';
+  let counter = 2;
+  while (used.has(`${stem}_${counter}${ext}`.toLowerCase())) {
+    counter++;
+  }
+  const unique = `${stem}_${counter}${ext}`;
+  used.add(unique.toLowerCase());
+  return unique;
 }

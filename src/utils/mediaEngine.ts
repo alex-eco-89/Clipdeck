@@ -35,7 +35,7 @@ import type {
   MediaMetadata,
   OutputContainer,
 } from '../types';
-import { buildSegmentFilename, getExtension, stripExtension } from './timecode';
+import { buildSegmentFilename, ensureUniqueFilename, getExtension, stripExtension } from './timecode';
 
 const LARGE_FILE_THRESHOLD_BYTES = 1024 * 1024 * 1024; // 1 GB warning threshold for mid-range phones
 
@@ -386,6 +386,7 @@ export async function exportSegmentLossless(
   callbacks: {
     onProgress?: (progress: number) => void;
     onConversionReady?: (cancelFn: () => Promise<void>) => void;
+    usedFilenames?: Set<string>;
   } = {}
 ): Promise<ExportResult> {
   const startedAt = performance.now();
@@ -466,7 +467,7 @@ export async function exportSegmentLossless(
     }
 
     const blob = new Blob([buffer], { type: mime });
-    const filename = buildSegmentFilename(settings.filenameTemplate, {
+    const rawFilename = buildSegmentFilename(settings.filenameTemplate, {
       baseName: metadata.baseName,
       index: segment.index,
       totalCount: totalSegments,
@@ -475,6 +476,9 @@ export async function exportSegmentLossless(
       end: segment.end,
       extension: ext,
     });
+    const filename = callbacks.usedFilenames
+      ? ensureUniqueFilename(rawFilename, callbacks.usedFilenames)
+      : rawFilename;
 
     const copiedVideo = conversion.utilizedTracks.some((t) => t.type === 'video');
     const copiedAudio = conversion.utilizedTracks.some((t) => t.type === 'audio');

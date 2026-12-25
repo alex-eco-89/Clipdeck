@@ -8,6 +8,8 @@ export type WorkspaceTab = 'cut' | 'clips' | 'export' | 'settings';
 
 export type ThemeMode = 'dark' | 'light';
 
+export type ThemePalette = 'studio' | 'ios' | 'oneui' | 'coloros' | 'amber' | 'rose';
+
 export type SplitMode = 'fixed' | 'smart';
 
 export interface MediaMetadata {
@@ -85,6 +87,8 @@ export interface ExportSettings {
   audioOnly: boolean;
   /** Preferred theme */
   theme: ThemeMode;
+  /** OS-inspired accent & ambient color palette */
+  palette: ThemePalette;
 }
 
 export interface ProjectDraft {

@@ -1,4 +1,10 @@
 import type { ClipSegment, ExportSettings, ProjectDraft } from '../types';
+import {
+  safeJsonParse,
+  sanitizeExportSettings,
+  sanitizeSegments,
+  stripUnsafeChars,
+} from './security';
 
 const SETTINGS_KEY = 'clipdeck:settings:v1';
 const DRAFTS_KEY = 'clipdeck:drafts:v1';
@@ -20,41 +26,15 @@ export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
   splitMode: 'fixed',
   audioOnly: false,
   theme: 'dark',
+  palette: 'studio',
 };
 
 export function loadExportSettings(): ExportSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_EXPORT_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<ExportSettings>;
-    return {
-      ...DEFAULT_EXPORT_SETTINGS,
-      ...parsed,
-      defaultDurationSec:
-        typeof parsed.defaultDurationSec === 'number' && parsed.defaultDurationSec >= 5
-          ? parsed.defaultDurationSec
-          : DEFAULT_EXPORT_SETTINGS.defaultDurationSec,
-      smartMinSec:
-        typeof parsed.smartMinSec === 'number' && parsed.smartMinSec >= 5
-          ? parsed.smartMinSec
-          : DEFAULT_EXPORT_SETTINGS.smartMinSec,
-      smartMaxSec:
-        typeof parsed.smartMaxSec === 'number' && parsed.smartMaxSec >= 10
-          ? parsed.smartMaxSec
-          : DEFAULT_EXPORT_SETTINGS.smartMaxSec,
-      overlapSec:
-        typeof parsed.overlapSec === 'number' && parsed.overlapSec >= 0 && parsed.overlapSec <= 30
-          ? parsed.overlapSec
-          : DEFAULT_EXPORT_SETTINGS.overlapSec,
-      minTailSec:
-        typeof parsed.minTailSec === 'number' && parsed.minTailSec >= 0 && parsed.minTailSec <= 180
-          ? parsed.minTailSec
-          : DEFAULT_EXPORT_SETTINGS.minTailSec,
-      batchDelayMs:
-        typeof parsed.batchDelayMs === 'number' && parsed.batchDelayMs >= 0 && parsed.batchDelayMs <= 5000
-          ? parsed.batchDelayMs
-          : DEFAULT_EXPORT_SETTINGS.batchDelayMs,
-    };
+    const parsed = safeJsonParse<unknown>(raw);
+    return sanitizeExportSettings(parsed, DEFAULT_EXPORT_SETTINGS);
   } catch {
     return { ...DEFAULT_EXPORT_SETTINGS };
   }
@@ -62,7 +42,8 @@ export function loadExportSettings(): ExportSettings {
 
 export function saveExportSettings(settings: ExportSettings): void {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    const safe = sanitizeExportSettings(settings, DEFAULT_EXPORT_SETTINGS);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(safe));
   } catch {
     // Ignore storage quota errors
   }
@@ -72,8 +53,41 @@ export function loadAllDrafts(): ProjectDraft[] {
   try {
     const raw = localStorage.getItem(DRAFTS_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = safeJsonParse<unknown>(raw);
+    if (!Array.isArray(parsed)) return [];
+    const valid: ProjectDraft[] = [];
+    for (const item of parsed.slice(0, MAX_DRAFTS)) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const d = item as Record<string, unknown>;
+      if (
+        typeof d.fingerprint !== 'string' ||
+        typeof d.fileName !== 'string' ||
+        typeof d.fileSize !== 'number' ||
+        typeof d.duration !== 'number' ||
+        !Number.isFinite(d.duration) ||
+        d.duration <= 0
+      ) {
+        continue;
+      }
+      const cleanSegs = sanitizeSegments(d.segments, d.duration);
+      valid.push({
+        fingerprint: stripUnsafeChars(d.fingerprint, 180),
+        fileName: stripUnsafeChars(d.fileName, 180),
+        fileSize: Math.max(0, d.fileSize),
+        duration: d.duration,
+        updatedAt: typeof d.updatedAt === 'number' && Number.isFinite(d.updatedAt) ? d.updatedAt : Date.now(),
+        segments: cleanSegs.map((s) => ({
+          id: s.id,
+          index: s.index,
+          title: s.title,
+          start: s.start,
+          end: s.end,
+          selected: s.selected,
+          note: s.note,
+        })),
+      });
+    }
+    return valid;
   } catch {
     return [];
   }
@@ -94,19 +108,19 @@ export function saveProjectDraft(params: {
   try {
     const drafts = loadAllDrafts().filter((d) => d.fingerprint !== params.fingerprint);
     const entry: ProjectDraft = {
-      fingerprint: params.fingerprint,
-      fileName: params.fileName,
-      fileSize: params.fileSize,
+      fingerprint: stripUnsafeChars(params.fingerprint, 180),
+      fileName: stripUnsafeChars(params.fileName, 180),
+      fileSize: Math.max(0, params.fileSize),
       duration: params.duration,
       updatedAt: Date.now(),
-      segments: params.segments.map((s) => ({
+      segments: params.segments.slice(0, 500).map((s) => ({
         id: s.id,
         index: s.index,
-        title: s.title,
+        title: stripUnsafeChars(s.title, 80) || `Part ${s.index}`,
         start: s.start,
         end: s.end,
-        selected: s.selected,
-        note: s.note,
+        selected: Boolean(s.selected),
+        note: stripUnsafeChars(s.note, 400),
       })),
     };
     const next = [entry, ...drafts].slice(0, MAX_DRAFTS);
@@ -124,3 +138,17 @@ export function clearDraft(fingerprint: string): void {
     // Ignore
   }
 }
+
+export function getDraftCount(): number {
+  return loadAllDrafts().length;
+}
+
+export function clearAllLocalData(): void {
+  try {
+    localStorage.removeItem(SETTINGS_KEY);
+    localStorage.removeItem(DRAFTS_KEY);
+  } catch {
+    // Ignore
+  }
+}
+

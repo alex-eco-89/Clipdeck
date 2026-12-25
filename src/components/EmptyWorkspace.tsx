@@ -40,7 +40,7 @@ export const EmptyWorkspace: React.FC<EmptyWorkspaceProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-stretch">
         {/* Left: Primary Headline & File Dropzone */}
         <div className="lg:col-span-7 flex flex-col justify-center">
-          <p className="text-xs font-medium tracking-wide text-[#C93B22] dark:text-[#F06449] mb-3">
+          <p className="text-xs font-medium tracking-wide text-accent mb-3">
             On-device lossless stream clipper
           </p>
           <h1
@@ -63,7 +63,7 @@ export const EmptyWorkspace: React.FC<EmptyWorkspaceProps> = ({
             onDrop={handleDrop}
             className={`mt-7 rounded-[28px] p-5 sm:p-6 transition-all duration-300 ${
               isDragging
-                ? 'glass-panel border-[#E5482E] ring-2 ring-[#E5482E]/30 scale-[1.01]'
+                ? 'glass-panel border-accent-soft bg-accent-soft scale-[1.01]'
                 : 'glass-panel'
             }`}
           >
