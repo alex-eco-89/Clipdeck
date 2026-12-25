@@ -97,7 +97,7 @@ src/
 
 ## Contributing
 
-Contributions, bug reports, and feature ideas are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, guidelines, and verification steps.
+Contributions, bug reports, and feature ideas are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, guidelines, and verification steps, and please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 For security vulnerabilities, please see [SECURITY.md](SECURITY.md) instead of opening a public issue.
 

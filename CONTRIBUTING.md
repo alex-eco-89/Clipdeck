@@ -2,6 +2,8 @@
 
 Thank you for your interest in contributing to ClipDeck! Whether you're reporting a bug, improving documentation, or submitting code, your help is appreciated.
 
+Please note that participation in this project is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Getting Started
 
 1. Fork the repository and clone your fork:
